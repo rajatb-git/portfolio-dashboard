@@ -1,4 +1,5 @@
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 export interface IMqttConfig {
   enabled: boolean;
@@ -14,35 +15,9 @@ export interface INotificationConfig {
   mqtt: IMqttConfig;
 }
 
-// Holdover from skewer-db, whose schemas were flat primitives only — MongoDB
-// supports nested docs natively, but unflattening this is out of scope here.
-// The nested { mqtt } shape stays stored as mqtt* columns, re-nested on read.
-interface INotificationConfigFlat {
-  mqttEnabled: boolean;
-  mqttUrl: string;
-  mqttUsername: string;
-  mqttPassword: string;
-  mqttTopic: string;
-  mqttQos: number;
-  mqttRetain: boolean;
-}
-
 const NotificationConfigSchema: SchemaType = {
-  mqttEnabled: { type: Boolean, required: true },
-  mqttUrl: { type: String, required: false },
-  mqttUsername: { type: String, required: false },
-  mqttPassword: { type: String, required: false },
-  mqttTopic: { type: String, required: false },
-  mqttQos: { type: Number, required: false },
-  mqttRetain: { type: Boolean, required: false },
+  mqtt: { type: Object, required: true },
 };
-
-interface INotificationConfigModel extends INotificationConfigFlat, ISkewerModel {}
-
-const NotificationConfigDBModel = () =>
-  new MongoModel<INotificationConfigModel>('notification_config', NotificationConfigSchema);
-
-const CONFIG_ID = 'notification_config';
 
 export const DEFAULT_NOTIFICATION_CONFIG: INotificationConfig = {
   mqtt: {
@@ -72,39 +47,15 @@ function normalizeMqtt(raw: Partial<IMqttConfig> | undefined): IMqttConfig {
   };
 }
 
-const toFlat = (mqtt: IMqttConfig): INotificationConfigFlat => ({
-  mqttEnabled: mqtt.enabled,
-  mqttUrl: mqtt.url,
-  mqttUsername: mqtt.username,
-  mqttPassword: mqtt.password,
-  mqttTopic: mqtt.topic,
-  mqttQos: mqtt.qos,
-  mqttRetain: mqtt.retain,
-});
-
 export async function getNotificationConfig(): Promise<INotificationConfig> {
-  const model = await NotificationConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
-  if (existing) {
-    return {
-      mqtt: normalizeMqtt({
-        enabled: existing.mqttEnabled,
-        url: existing.mqttUrl,
-        username: existing.mqttUsername,
-        password: existing.mqttPassword,
-        topic: existing.mqttTopic,
-        qos: existing.mqttQos as 0 | 1,
-        retain: existing.mqttRetain,
-      }),
-    };
-  }
+  const existing = await readSettings<INotificationConfig>('notification', NotificationConfigSchema);
+  if (existing) return { mqtt: normalizeMqtt(existing.mqtt) };
   return DEFAULT_NOTIFICATION_CONFIG;
 }
 
 export async function saveNotificationConfig(config: INotificationConfig): Promise<INotificationConfig> {
-  const model = await NotificationConfigDBModel().initialize();
   const mqtt = normalizeMqtt(config.mqtt);
-  await model.insertOrUpdate(toFlat(mqtt), CONFIG_ID);
+  await writeSettings('notification', NotificationConfigSchema, { mqtt });
   return { mqtt };
 }
 

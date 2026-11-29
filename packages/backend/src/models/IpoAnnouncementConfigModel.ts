@@ -1,4 +1,5 @@
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 export interface IIpoAnnouncementConfig {
   enabled: boolean;
@@ -12,21 +13,13 @@ const IpoAnnouncementConfigSchema: SchemaType = {
   topic: { type: String, required: false },
 };
 
-interface IIpoAnnouncementConfigModel extends IIpoAnnouncementConfig, ISkewerModel {}
-
-const IpoAnnouncementConfigDBModel = () =>
-  new MongoModel<IIpoAnnouncementConfigModel>('ipo_announcement_config', IpoAnnouncementConfigSchema);
-
-const CONFIG_ID = 'ipo_announcement_config';
-
 export const DEFAULT_IPO_ANNOUNCEMENT_CONFIG: IIpoAnnouncementConfig = {
   enabled: false,
   topic: 'portfolio-dashboard/ipo-announcements',
 };
 
 export async function getIpoAnnouncementConfig(): Promise<IIpoAnnouncementConfig> {
-  const model = await IpoAnnouncementConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
+  const existing = await readSettings<IIpoAnnouncementConfig>('ipo_announcement', IpoAnnouncementConfigSchema);
   if (existing) {
     const d = DEFAULT_IPO_ANNOUNCEMENT_CONFIG;
     return {
@@ -38,7 +31,6 @@ export async function getIpoAnnouncementConfig(): Promise<IIpoAnnouncementConfig
 }
 
 export async function saveIpoAnnouncementConfig(config: IIpoAnnouncementConfig): Promise<IIpoAnnouncementConfig> {
-  const model = await IpoAnnouncementConfigDBModel().initialize();
-  await model.insertOrUpdate(config, CONFIG_ID);
+  await writeSettings('ipo_announcement', IpoAnnouncementConfigSchema, config);
   return config;
 }

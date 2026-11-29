@@ -10,7 +10,7 @@ their *current* weight, so an untouched portfolio starts at zero drift rather
 than screaming that everything is wrong.
 
 Targets are saved with an explicit **Save** button (with **Reset** to discard
-edits) and stored in MongoDB (`rebalance_target_config`), so they travel with
+edits) and stored in MongoDB (the `rebalance_target` document in `settings`), so they travel with
 your [backups](/guide/backups). They can only be saved when they add up to
 100%. **Clear targets** removes them all and puts every holding back at its
 current weight.

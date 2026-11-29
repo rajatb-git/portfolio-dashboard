@@ -1,4 +1,5 @@
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 export interface ITradingSummaryConfig {
   enabled: boolean;
@@ -15,13 +16,6 @@ const TradingSummaryConfigSchema: SchemaType = {
   topic: { type: String, required: false },
 };
 
-interface ITradingSummaryConfigModel extends ITradingSummaryConfig, ISkewerModel {}
-
-const TradingSummaryConfigDBModel = () =>
-  new MongoModel<ITradingSummaryConfigModel>('trading_summary_config', TradingSummaryConfigSchema);
-
-const CONFIG_ID = 'trading_summary_config';
-
 export const DEFAULT_TRADING_SUMMARY_CONFIG: ITradingSummaryConfig = {
   enabled: false,
   topHoldingsCount: 5,
@@ -31,14 +25,12 @@ export const DEFAULT_TRADING_SUMMARY_CONFIG: ITradingSummaryConfig = {
 export const VALID_TOP_HOLDINGS_COUNTS = [3, 5, 10];
 
 export async function getTradingSummaryConfig(): Promise<ITradingSummaryConfig> {
-  const model = await TradingSummaryConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
+  const existing = await readSettings<ITradingSummaryConfig>('trading_summary', TradingSummaryConfigSchema);
   if (existing) {
     const d = DEFAULT_TRADING_SUMMARY_CONFIG;
     return {
       enabled: typeof existing.enabled === 'boolean' ? existing.enabled : d.enabled,
-      topHoldingsCount:
-        typeof existing.topHoldingsCount === 'number' ? existing.topHoldingsCount : d.topHoldingsCount,
+      topHoldingsCount: typeof existing.topHoldingsCount === 'number' ? existing.topHoldingsCount : d.topHoldingsCount,
       topic: existing.topic || d.topic,
     };
   }
@@ -46,7 +38,6 @@ export async function getTradingSummaryConfig(): Promise<ITradingSummaryConfig> 
 }
 
 export async function saveTradingSummaryConfig(config: ITradingSummaryConfig): Promise<ITradingSummaryConfig> {
-  const model = await TradingSummaryConfigDBModel().initialize();
-  await model.insertOrUpdate(config, CONFIG_ID);
+  await writeSettings('trading_summary', TradingSummaryConfigSchema, config);
   return config;
 }

@@ -1,4 +1,5 @@
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 // Marginal rates, in percent, used for every tax estimate in the app.
 export interface ITaxConfig {
@@ -13,12 +14,6 @@ const TaxConfigSchema: SchemaType = {
   stateRate: { type: Number, required: false },
 };
 
-interface ITaxConfigModel extends ITaxConfig, ISkewerModel {}
-
-const TaxConfigDBModel = () => new MongoModel<ITaxConfigModel>('tax_config', TaxConfigSchema);
-
-const CONFIG_ID = 'tax_config';
-
 const DEFAULT_TAX_CONFIG: ITaxConfig = {
   shortTermRate: 24,
   longTermRate: 15,
@@ -29,8 +24,7 @@ const rateOr = (value: unknown, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 
 export async function getTaxConfig(): Promise<ITaxConfig> {
-  const model = await TaxConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
+  const existing = await readSettings<ITaxConfig>('tax', TaxConfigSchema);
   if (!existing) return DEFAULT_TAX_CONFIG;
   return {
     shortTermRate: rateOr(existing.shortTermRate, DEFAULT_TAX_CONFIG.shortTermRate),
@@ -40,7 +34,6 @@ export async function getTaxConfig(): Promise<ITaxConfig> {
 }
 
 export async function saveTaxConfig(config: ITaxConfig): Promise<ITaxConfig> {
-  const model = await TaxConfigDBModel().initialize();
-  await model.insertOrUpdate(config, CONFIG_ID);
+  await writeSettings('tax', TaxConfigSchema, config);
   return config;
 }

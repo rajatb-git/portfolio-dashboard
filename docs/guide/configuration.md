@@ -122,7 +122,7 @@ Create, rename and delete brokerage accounts, and adjust cash balances.
 
 ## Where settings are stored
 
-Every in-app setting is a document in MongoDB (`ai_config`,
-`notification_config`, `move_alert_config`, `quiet_hours_config`, …). That means
+Every in-app setting is a document in MongoDB's `settings` collection (`ai`,
+`notification`, `move_alert`, `quiet_hours`, …). That means
 they travel with your [backups](/guide/backups) and survive container
 rebuilds — but also that a database restore replaces them.

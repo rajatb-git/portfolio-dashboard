@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 export interface ILockConfig {
   enabled: boolean;
@@ -17,12 +18,6 @@ export const LockConfigSchema: SchemaType = {
   idleTimeoutMinutes: { type: Number, required: true },
 };
 
-export interface ILockConfigModel extends ILockConfig, ISkewerModel {}
-
-export const LockConfigDBModel = () => new MongoModel<ILockConfigModel>('lock_config', LockConfigSchema);
-
-const CONFIG_ID = 'lock_config';
-
 export const DEFAULT_LOCK_CONFIG: ILockConfig = {
   enabled: false,
   codeHash: '',
@@ -36,8 +31,7 @@ function hashCode(code: string, saltHex: string): string {
 }
 
 export async function getLockConfig(): Promise<ILockConfig> {
-  const model = await LockConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
+  const existing = await readSettings<ILockConfig>('lock', LockConfigSchema);
   if (existing) {
     return {
       enabled: existing.enabled,
@@ -79,7 +73,6 @@ export async function setLockConfig(input: {
   idleTimeoutMinutes?: number;
 }): Promise<{ enabled: boolean; idleTimeoutMinutes: number }> {
   const current = await getLockConfig();
-  const model = await LockConfigDBModel().initialize();
 
   if (current.enabled) {
     if (!input.currentCode) {
@@ -99,9 +92,7 @@ export async function setLockConfig(input: {
       codeSalt: '',
       sessionSecret: '',
       idleTimeoutMinutes:
-        typeof input.idleTimeoutMinutes === 'number'
-          ? input.idleTimeoutMinutes
-          : current.idleTimeoutMinutes,
+        typeof input.idleTimeoutMinutes === 'number' ? input.idleTimeoutMinutes : current.idleTimeoutMinutes,
     };
   } else {
     const changingCode = !!input.code;
@@ -112,21 +103,17 @@ export async function setLockConfig(input: {
     const saltHex = changingCode ? crypto.randomBytes(16).toString('hex') : current.codeSalt;
     const codeHash = changingCode ? hashCode(input.code as string, saltHex) : current.codeHash;
     const sessionSecret =
-      enablingFromOff || !current.sessionSecret
-        ? crypto.randomBytes(32).toString('hex')
-        : current.sessionSecret;
+      enablingFromOff || !current.sessionSecret ? crypto.randomBytes(32).toString('hex') : current.sessionSecret;
     next = {
       enabled: true,
       codeHash,
       codeSalt: saltHex,
       sessionSecret,
       idleTimeoutMinutes:
-        typeof input.idleTimeoutMinutes === 'number'
-          ? input.idleTimeoutMinutes
-          : current.idleTimeoutMinutes,
+        typeof input.idleTimeoutMinutes === 'number' ? input.idleTimeoutMinutes : current.idleTimeoutMinutes,
     };
   }
 
-  await model.insertOrUpdate(next, CONFIG_ID);
+  await writeSettings('lock', LockConfigSchema, next);
   return { enabled: next.enabled, idleTimeoutMinutes: next.idleTimeoutMinutes };
 }

@@ -1,4 +1,5 @@
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 export interface IEarningsReminderConfig {
   enabled: boolean;
@@ -16,13 +17,6 @@ const EarningsReminderConfigSchema: SchemaType = {
   topic: { type: String, required: false },
 };
 
-interface IEarningsReminderConfigModel extends IEarningsReminderConfig, ISkewerModel {}
-
-const EarningsReminderConfigDBModel = () =>
-  new MongoModel<IEarningsReminderConfigModel>('earnings_reminder_config', EarningsReminderConfigSchema);
-
-const CONFIG_ID = 'earnings_reminder_config';
-
 export const VALID_EARNINGS_DAYS_BEFORE = [0, 1, 2, 3, 7];
 
 export const DEFAULT_EARNINGS_REMINDER_CONFIG: IEarningsReminderConfig = {
@@ -33,8 +27,7 @@ export const DEFAULT_EARNINGS_REMINDER_CONFIG: IEarningsReminderConfig = {
 };
 
 export async function getEarningsReminderConfig(): Promise<IEarningsReminderConfig> {
-  const model = await EarningsReminderConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
+  const existing = await readSettings<IEarningsReminderConfig>('earnings_reminder', EarningsReminderConfigSchema);
   if (!existing) return DEFAULT_EARNINGS_REMINDER_CONFIG;
 
   const d = DEFAULT_EARNINGS_REMINDER_CONFIG;
@@ -46,10 +39,7 @@ export async function getEarningsReminderConfig(): Promise<IEarningsReminderConf
   };
 }
 
-export async function saveEarningsReminderConfig(
-  config: IEarningsReminderConfig
-): Promise<IEarningsReminderConfig> {
-  const model = await EarningsReminderConfigDBModel().initialize();
-  await model.insertOrUpdate(config, CONFIG_ID);
+export async function saveEarningsReminderConfig(config: IEarningsReminderConfig): Promise<IEarningsReminderConfig> {
+  await writeSettings('earnings_reminder', EarningsReminderConfigSchema, config);
   return config;
 }

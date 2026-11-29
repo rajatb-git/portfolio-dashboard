@@ -1,4 +1,5 @@
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 export interface IDividendWatchConfig {
   enabled: boolean;
@@ -19,13 +20,6 @@ const DividendWatchConfigSchema: SchemaType = {
   topic: { type: String, required: false },
 };
 
-interface IDividendWatchConfigModel extends IDividendWatchConfig, ISkewerModel {}
-
-const DividendWatchConfigDBModel = () =>
-  new MongoModel<IDividendWatchConfigModel>('dividend_watch_config', DividendWatchConfigSchema);
-
-const CONFIG_ID = 'dividend_watch_config';
-
 export const VALID_DIVIDEND_DAYS_BEFORE = [0, 1, 2, 3, 7, 14];
 
 export const DEFAULT_DIVIDEND_WATCH_CONFIG: IDividendWatchConfig = {
@@ -37,8 +31,7 @@ export const DEFAULT_DIVIDEND_WATCH_CONFIG: IDividendWatchConfig = {
 };
 
 export async function getDividendWatchConfig(): Promise<IDividendWatchConfig> {
-  const model = await DividendWatchConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
+  const existing = await readSettings<IDividendWatchConfig>('dividend_watch', DividendWatchConfigSchema);
   if (!existing) return DEFAULT_DIVIDEND_WATCH_CONFIG;
 
   const d = DEFAULT_DIVIDEND_WATCH_CONFIG;
@@ -52,7 +45,6 @@ export async function getDividendWatchConfig(): Promise<IDividendWatchConfig> {
 }
 
 export async function saveDividendWatchConfig(config: IDividendWatchConfig): Promise<IDividendWatchConfig> {
-  const model = await DividendWatchConfigDBModel().initialize();
-  await model.insertOrUpdate(config, CONFIG_ID);
+  await writeSettings('dividend_watch', DividendWatchConfigSchema, config);
   return config;
 }

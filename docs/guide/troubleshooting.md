@@ -88,11 +88,11 @@ is listening on more than the loopback interface.
 
 ## I locked myself out
 
-The passcode lock is stored in MongoDB (`lock_config`). If you lose the code,
+The passcode lock is stored in MongoDB (the `lock` document in `settings`). If you lose the code,
 remove that document from your database and restart the backend:
 
 ```js
-db.lock_config.deleteMany({})
+db.settings.deleteOne({ _id: 'lock' })
 ```
 
 ## Demo Mode showed up with data I did not enter

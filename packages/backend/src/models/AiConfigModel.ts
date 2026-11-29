@@ -1,4 +1,5 @@
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 export interface IAiConfig {
   enabled: boolean;
@@ -69,12 +70,6 @@ export function normalizeOllamaTuning(raw: Partial<IAiConfig>, fallback: IAiConf
   };
 }
 
-export interface IAiConfigModel extends IAiConfig, ISkewerModel {}
-
-export const AiConfigDBModel = () => new MongoModel<IAiConfigModel>('ai_config', AiConfigSchema);
-
-const CONFIG_ID = 'ai_config';
-
 export const DEFAULT_AI_CONFIG: IAiConfig = {
   enabled: false,
   provider: 'ollama',
@@ -93,8 +88,7 @@ export const DEFAULT_AI_CONFIG: IAiConfig = {
 };
 
 export async function getAiConfig(): Promise<IAiConfig> {
-  const model = await AiConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
+  const existing = await readSettings<IAiConfig>('ai', AiConfigSchema);
   if (existing) {
     return {
       enabled: existing.enabled,
@@ -113,8 +107,7 @@ export async function getAiConfig(): Promise<IAiConfig> {
 }
 
 export async function saveAiConfig(config: IAiConfig): Promise<IAiConfig> {
-  const model = await AiConfigDBModel().initialize();
-  await model.insertOrUpdate(config, CONFIG_ID);
+  await writeSettings('ai', AiConfigSchema, config);
   return config;
 }
 
