@@ -86,7 +86,7 @@ Practical checks when reviewing an AI change:
 - **Using Claude or Gemini?** Ticker and IPO insights call that API with public
   data about one symbol. Portfolio insights and document import will refuse to
   run until you switch to Ollama.
-- **API keys** are stored in MongoDB (`ai_config`) and are therefore included in
+- **API keys** are stored in MongoDB (the `ai` document in `settings`) and are therefore included in
   [backup zips](/guide/backups). Treat an export as sensitive.
 
 See also: [Research & AI insights](/features/research),

@@ -5,6 +5,7 @@ import unzipper from 'unzipper';
 
 import { createZipArchive } from './archive';
 import { getMongoDb } from './mongoClient';
+import { migrateLegacyConfig } from './settings';
 
 // Builds (but does not pipe or finalize) a zip archive of every collection in
 // the given Mongo database, one storage/<collection>.json entry per
@@ -80,6 +81,17 @@ const writeCollectionsToMongo = async (
   return results;
 };
 
+// A failed conversion is reported like a failed collection, so the user sees it
+// and can re-run the import instead of the restored settings being lost.
+const convertLegacyConfig = async (dbName: string, overwrite: boolean): Promise<RestoreResult[]> => {
+  try {
+    await migrateLegacyConfig(dbName, { overwrite });
+    return [];
+  } catch (err: any) {
+    return [{ collection: 'settings', status: 'error', error: err.message }];
+  }
+};
+
 // Restores a zip produced by buildDbArchive (or a pre-migration skewer-db
 // export, which used the identical shape) into the given Mongo database.
 // Every entry is parsed and validated as JSON up front — nothing is written
@@ -106,7 +118,8 @@ export const restoreDbArchive = async (dbName: string, zipBuffer: Buffer): Promi
     parsed.push({ collection: collectionNameFromFile(filePath), records: Object.values(byId) });
   }
 
-  return writeCollectionsToMongo(dbName, parsed, 'replace');
+  const results = await writeCollectionsToMongo(dbName, parsed, 'replace');
+  return [...results, ...(await convertLegacyConfig(dbName, true))];
 };
 
 // Reads skewer-db's old per-collection JSON files directly off disk (the
@@ -137,5 +150,6 @@ export const migrateStorageDirToMongo = async (
   force = false
 ): Promise<RestoreResult[]> => {
   const parsed = parseStorageDir(storageDir);
-  return writeCollectionsToMongo(dbName, parsed, force ? 'replace' : 'migrate-if-empty');
+  const results = await writeCollectionsToMongo(dbName, parsed, force ? 'replace' : 'migrate-if-empty');
+  return [...results, ...(await convertLegacyConfig(dbName, force))];
 };

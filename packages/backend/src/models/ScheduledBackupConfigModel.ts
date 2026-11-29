@@ -1,4 +1,5 @@
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 export interface IScheduledBackupConfig {
   enabled: boolean;
@@ -12,13 +13,6 @@ const ScheduledBackupConfigSchema: SchemaType = {
   retentionCount: { type: Number, required: true },
 };
 
-interface IScheduledBackupConfigModel extends IScheduledBackupConfig, ISkewerModel {}
-
-const ScheduledBackupConfigDBModel = () =>
-  new MongoModel<IScheduledBackupConfigModel>('scheduled_backup_config', ScheduledBackupConfigSchema);
-
-const CONFIG_ID = 'scheduled_backup_config';
-
 export const VALID_BACKUP_INTERVALS = [6, 12, 24, 48, 168];
 export const VALID_RETENTION_COUNTS = [3, 5, 7, 14, 30];
 
@@ -29,8 +23,7 @@ export const DEFAULT_SCHEDULED_BACKUP_CONFIG: IScheduledBackupConfig = {
 };
 
 export async function getScheduledBackupConfig(): Promise<IScheduledBackupConfig> {
-  const model = await ScheduledBackupConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
+  const existing = await readSettings<IScheduledBackupConfig>('scheduled_backup', ScheduledBackupConfigSchema);
   if (existing) {
     return {
       enabled: existing.enabled,
@@ -48,7 +41,6 @@ export async function getScheduledBackupConfig(): Promise<IScheduledBackupConfig
 }
 
 export async function saveScheduledBackupConfig(config: IScheduledBackupConfig): Promise<IScheduledBackupConfig> {
-  const model = await ScheduledBackupConfigDBModel().initialize();
-  await model.insertOrUpdate(config, CONFIG_ID);
+  await writeSettings('scheduled_backup', ScheduledBackupConfigSchema, config);
   return config;
 }

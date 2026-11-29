@@ -1,4 +1,5 @@
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 export interface IPortfolioGoalConfig {
   label: string;
@@ -12,13 +13,6 @@ const PortfolioGoalConfigSchema: SchemaType = {
   targetDate: { type: String, required: false },
 };
 
-interface IPortfolioGoalConfigModel extends IPortfolioGoalConfig, ISkewerModel {}
-
-const PortfolioGoalConfigDBModel = () =>
-  new MongoModel<IPortfolioGoalConfigModel>('portfolio_goal_config', PortfolioGoalConfigSchema);
-
-const CONFIG_ID = 'portfolio_goal_config';
-
 export const DEFAULT_PORTFOLIO_GOAL_CONFIG: IPortfolioGoalConfig = {
   label: 'Portfolio Goal',
   targetValue: 0,
@@ -26,8 +20,7 @@ export const DEFAULT_PORTFOLIO_GOAL_CONFIG: IPortfolioGoalConfig = {
 };
 
 export async function getPortfolioGoalConfig(): Promise<IPortfolioGoalConfig> {
-  const model = await PortfolioGoalConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
+  const existing = await readSettings<IPortfolioGoalConfig>('portfolio_goal', PortfolioGoalConfigSchema);
   if (existing) {
     return {
       label: existing.label || DEFAULT_PORTFOLIO_GOAL_CONFIG.label,
@@ -39,7 +32,6 @@ export async function getPortfolioGoalConfig(): Promise<IPortfolioGoalConfig> {
 }
 
 export async function savePortfolioGoalConfig(config: IPortfolioGoalConfig): Promise<IPortfolioGoalConfig> {
-  const model = await PortfolioGoalConfigDBModel().initialize();
-  await model.insertOrUpdate(config, CONFIG_ID);
+  await writeSettings('portfolio_goal', PortfolioGoalConfigSchema, config);
   return config;
 }

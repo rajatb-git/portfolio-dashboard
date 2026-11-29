@@ -153,27 +153,34 @@ It is not assignable to `IHoldings`. Key it by `symbol`, and narrow with
 `Pick<IHoldings, …>` where a component needs to accept both shapes.
 :::
 
-## Configuration collections
+## Settings collection
 
-Every in-app setting is its own single-document collection:
+Every in-app setting is one document in the `settings` collection, keyed by a
+short name:
 
-| Collection | Holds |
+| Document `_id` | Holds |
 |---|---|
-| `ai_config` | Provider, model, keys |
-| `notification_config` | MQTT broker connection |
-| `alert_monitor_config` | Price alert monitor cadence |
-| `move_alert_config` | Move and spike thresholds |
-| `news_watch_config` | News alert options |
-| `earnings_reminder_config` | Earnings alert options |
-| `dividend_watch_config` | Dividend alert options |
-| `ipo_reminder_config` / `ipo_announcement_config` | IPO alerts |
-| `trading_summary_config` | Daily summary options |
-| `quiet_hours_config` | Quiet-hours window and mode |
-| `value_calc_config` | Snapshot tracker cadence |
-| `scheduled_backup_config` | Backup interval and retention |
-| `rebalance_target_config` | Target weights |
-| `portfolio_goal_config` | Goal value and date |
-| `lock_config` | Passcode hash, salt, session secret, idle timeout |
+| `ai` | Provider, model, keys |
+| `notification` | MQTT broker connection (`mqtt: { … }`) |
+| `alert_monitor` | Price alert monitor cadence |
+| `move_alert` | Move and spike thresholds |
+| `news_watch` | News alert options |
+| `earnings_reminder` | Earnings alert options |
+| `dividend_watch` | Dividend alert options |
+| `ipo_reminder` / `ipo_announcement` | IPO alerts |
+| `trading_summary` | Daily summary options |
+| `quiet_hours` | Quiet-hours window and mode |
+| `value_calc` | Snapshot tracker cadence |
+| `scheduled_backup` | Backup interval and retention |
+| `rebalance_target` | Target weights (`targets: [{ symbol, targetPercent }]`) |
+| `portfolio_goal` | Goal value and date |
+| `lock` | Passcode hash, salt, session secret, idle timeout |
+| `tax` | Short-term, long-term and state tax rates |
+
+A document only exists once that setting has been saved; until then the app
+uses its defaults. Older versions kept each setting in its own `*_config`
+collection. The backend moves those into `settings` on startup, and restoring
+an old backup does the same, so nothing needs to be migrated by hand.
 
 Supporting collections cover caches (`cache`, `price_store`,
 `recommendations`), notification bookkeeping (`notification_history`,

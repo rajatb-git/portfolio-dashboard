@@ -1,4 +1,5 @@
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 export interface INewsWatchConfig {
   enabled: boolean;
@@ -28,12 +29,6 @@ const NewsWatchConfigSchema: SchemaType = {
   lookbackHours: { type: Number, required: false },
 };
 
-interface INewsWatchConfigModel extends INewsWatchConfig, ISkewerModel {}
-
-const NewsWatchConfigDBModel = () => new MongoModel<INewsWatchConfigModel>('news_watch_config', NewsWatchConfigSchema);
-
-const CONFIG_ID = 'news_watch_config';
-
 export const DEFAULT_NEWS_WATCH_CONFIG: INewsWatchConfig = {
   enabled: false,
   intervalMinutes: 15,
@@ -49,8 +44,7 @@ const num = (value: unknown, fallback: number): number => (typeof value === 'num
 const bool = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback);
 
 export async function getNewsWatchConfig(): Promise<INewsWatchConfig> {
-  const model = await NewsWatchConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
+  const existing = await readSettings<INewsWatchConfig>('news_watch', NewsWatchConfigSchema);
   if (!existing) return DEFAULT_NEWS_WATCH_CONFIG;
 
   const d = DEFAULT_NEWS_WATCH_CONFIG;
@@ -67,7 +61,6 @@ export async function getNewsWatchConfig(): Promise<INewsWatchConfig> {
 }
 
 export async function saveNewsWatchConfig(config: INewsWatchConfig): Promise<INewsWatchConfig> {
-  const model = await NewsWatchConfigDBModel().initialize();
-  await model.insertOrUpdate(config, CONFIG_ID);
+  await writeSettings('news_watch', NewsWatchConfigSchema, config);
   return config;
 }

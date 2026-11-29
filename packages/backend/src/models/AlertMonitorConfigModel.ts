@@ -1,4 +1,5 @@
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 export interface IAlertMonitorConfig {
   enabled: boolean;
@@ -10,13 +11,6 @@ const AlertMonitorConfigSchema: SchemaType = {
   intervalMinutes: { type: Number, required: true },
 };
 
-interface IAlertMonitorConfigModel extends IAlertMonitorConfig, ISkewerModel {}
-
-const AlertMonitorConfigDBModel = () =>
-  new MongoModel<IAlertMonitorConfigModel>('alert_monitor_config', AlertMonitorConfigSchema);
-
-const CONFIG_ID = 'alert_monitor_config';
-
 // Alerts are useless without the monitor, so it defaults to ON.
 export const DEFAULT_ALERT_MONITOR_CONFIG: IAlertMonitorConfig = {
   enabled: true,
@@ -24,8 +18,7 @@ export const DEFAULT_ALERT_MONITOR_CONFIG: IAlertMonitorConfig = {
 };
 
 export async function getAlertMonitorConfig(): Promise<IAlertMonitorConfig> {
-  const model = await AlertMonitorConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
+  const existing = await readSettings<IAlertMonitorConfig>('alert_monitor', AlertMonitorConfigSchema);
   if (existing) {
     return {
       enabled: existing.enabled,
@@ -39,7 +32,6 @@ export async function getAlertMonitorConfig(): Promise<IAlertMonitorConfig> {
 }
 
 export async function saveAlertMonitorConfig(config: IAlertMonitorConfig): Promise<IAlertMonitorConfig> {
-  const model = await AlertMonitorConfigDBModel().initialize();
-  await model.insertOrUpdate(config, CONFIG_ID);
+  await writeSettings('alert_monitor', AlertMonitorConfigSchema, config);
   return config;
 }

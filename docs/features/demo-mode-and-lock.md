@@ -53,11 +53,11 @@ a **5-minute lockout** with `429` responses.
 
 ### If you forget the passcode
 
-The lock lives in the `lock_config` collection. Delete it and restart the
-backend:
+The lock lives in the `lock` document of the `settings` collection. Delete it
+and restart the backend:
 
 ```js
-db.lock_config.deleteMany({})
+db.settings.deleteOne({ _id: 'lock' })
 ```
 
 ::: warning Not an internet-facing security boundary

@@ -17,12 +17,14 @@ storage/
   transactions.json
   alerts.json
   portfolio_snapshot.json
-  ai_config.json
+  settings.json
   ...
 ```
 
 Each file is a `{ "<id>": { …record } }` map — the same shape the app's old
-on-disk store used, so old exports still restore cleanly.
+on-disk store used, so old exports still restore cleanly. Exports from before
+settings moved into one `settings` collection restore cleanly too: their
+`*_config.json` files are converted on the way in.
 
 The equivalent API call is `GET /settings/db/export`, which means a cron job on
 another machine can pull a backup with `curl` if you would rather not click.

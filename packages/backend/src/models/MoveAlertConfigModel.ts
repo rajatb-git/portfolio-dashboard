@@ -1,4 +1,5 @@
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 export interface IMoveAlertConfig {
   enabled: boolean;
@@ -29,13 +30,6 @@ const MoveAlertConfigSchema: SchemaType = {
   includeAfterHours: { type: Boolean, required: false },
 };
 
-interface IMoveAlertConfigModel extends IMoveAlertConfig, ISkewerModel {}
-
-const MoveAlertConfigDBModel = () =>
-  new MongoModel<IMoveAlertConfigModel>('move_alert_config', MoveAlertConfigSchema);
-
-const CONFIG_ID = 'move_alert_config';
-
 export const DEFAULT_MOVE_ALERT_CONFIG: IMoveAlertConfig = {
   enabled: false,
   intervalMinutes: 15,
@@ -51,8 +45,7 @@ const num = (value: unknown, fallback: number): number => (typeof value === 'num
 const bool = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback);
 
 export async function getMoveAlertConfig(): Promise<IMoveAlertConfig> {
-  const model = await MoveAlertConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
+  const existing = await readSettings<IMoveAlertConfig>('move_alert', MoveAlertConfigSchema);
   if (!existing) return DEFAULT_MOVE_ALERT_CONFIG;
 
   const d = DEFAULT_MOVE_ALERT_CONFIG;
@@ -69,7 +62,6 @@ export async function getMoveAlertConfig(): Promise<IMoveAlertConfig> {
 }
 
 export async function saveMoveAlertConfig(config: IMoveAlertConfig): Promise<IMoveAlertConfig> {
-  const model = await MoveAlertConfigDBModel().initialize();
-  await model.insertOrUpdate(config, CONFIG_ID);
+  await writeSettings('move_alert', MoveAlertConfigSchema, config);
   return config;
 }

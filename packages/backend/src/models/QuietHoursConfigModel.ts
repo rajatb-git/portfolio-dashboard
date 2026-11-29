@@ -1,4 +1,5 @@
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 export interface IQuietHoursConfig {
   enabled: boolean;
@@ -22,13 +23,6 @@ const QuietHoursConfigSchema: SchemaType = {
   criticalThresholdPercent: { type: Number, required: false },
 };
 
-interface IQuietHoursConfigModel extends IQuietHoursConfig, ISkewerModel {}
-
-const QuietHoursConfigDBModel = () =>
-  new MongoModel<IQuietHoursConfigModel>('quiet_hours_config', QuietHoursConfigSchema);
-
-const CONFIG_ID = 'quiet_hours_config';
-
 export const DEFAULT_QUIET_HOURS_CONFIG: IQuietHoursConfig = {
   enabled: false,
   startHour: 22,
@@ -42,8 +36,7 @@ const num = (value: unknown, fallback: number): number => (typeof value === 'num
 const bool = (value: unknown, fallback: boolean): boolean => (typeof value === 'boolean' ? value : fallback);
 
 export async function getQuietHoursConfig(): Promise<IQuietHoursConfig> {
-  const model = await QuietHoursConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
+  const existing = await readSettings<IQuietHoursConfig>('quiet_hours', QuietHoursConfigSchema);
   if (!existing) return DEFAULT_QUIET_HOURS_CONFIG;
 
   const d = DEFAULT_QUIET_HOURS_CONFIG;
@@ -58,7 +51,6 @@ export async function getQuietHoursConfig(): Promise<IQuietHoursConfig> {
 }
 
 export async function saveQuietHoursConfig(config: IQuietHoursConfig): Promise<IQuietHoursConfig> {
-  const model = await QuietHoursConfigDBModel().initialize();
-  await model.insertOrUpdate(config, CONFIG_ID);
+  await writeSettings('quiet_hours', QuietHoursConfigSchema, config);
   return config;
 }

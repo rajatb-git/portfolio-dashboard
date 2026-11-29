@@ -5,7 +5,7 @@ import { getMongoDb } from './mongoClient';
 
 export type SchemaType = {
   [key: string]: {
-    type: StringConstructor | NumberConstructor | BooleanConstructor | ArrayConstructor;
+    type: StringConstructor | NumberConstructor | BooleanConstructor | ArrayConstructor | ObjectConstructor;
     required?: boolean;
     enum?: Array<string>;
   };

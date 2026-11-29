@@ -1,4 +1,5 @@
-import { ISkewerModel, MongoModel, SchemaType } from '../utils/mongoModel';
+import { SchemaType } from '../utils/mongoModel';
+import { readSettings, writeSettings } from '../utils/settings';
 
 export interface IValueCalcConfig {
   enabled: boolean;
@@ -10,21 +11,13 @@ const ValueCalcConfigSchema: SchemaType = {
   intervalMinutes: { type: Number, required: true },
 };
 
-interface IValueCalcConfigModel extends IValueCalcConfig, ISkewerModel {}
-
-const ValueCalcConfigDBModel = () =>
-  new MongoModel<IValueCalcConfigModel>('value_calc_config', ValueCalcConfigSchema);
-
-const CONFIG_ID = 'value_calc_config';
-
 export const DEFAULT_VALUE_CALC_CONFIG: IValueCalcConfig = {
   enabled: false,
   intervalMinutes: 15,
 };
 
 export async function getValueCalcConfig(): Promise<IValueCalcConfig> {
-  const model = await ValueCalcConfigDBModel().initialize();
-  const existing = model.findById(CONFIG_ID);
+  const existing = await readSettings<IValueCalcConfig>('value_calc', ValueCalcConfigSchema);
   if (existing) {
     return {
       enabled: existing.enabled,
@@ -38,7 +31,6 @@ export async function getValueCalcConfig(): Promise<IValueCalcConfig> {
 }
 
 export async function saveValueCalcConfig(config: IValueCalcConfig): Promise<IValueCalcConfig> {
-  const model = await ValueCalcConfigDBModel().initialize();
-  await model.insertOrUpdate(config, CONFIG_ID);
+  await writeSettings('value_calc', ValueCalcConfigSchema, config);
   return config;
 }
