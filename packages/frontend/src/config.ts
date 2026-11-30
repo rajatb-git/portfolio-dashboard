@@ -29,6 +29,8 @@ export type NavItemConfig = {
   icon: string;
   section: string;
   description?: string;
+  /** Label under the icon in the narrow rail, where the full name won't fit. */
+  shortText?: string;
 };
 
 export const NAV_CONFIG: NavItemConfig[] = [
@@ -64,6 +66,7 @@ export const NAV_CONFIG: NavItemConfig[] = [
   { text: 'Alerts', href: '/alerts', icon: 'tabler:bell', section: 'Markets', description: 'Price triggers' },
   {
     text: 'Notifications',
+    shortText: 'Notices',
     href: '/notifications',
     icon: 'tabler:bell-ringing',
     section: 'Markets',
@@ -71,6 +74,7 @@ export const NAV_CONFIG: NavItemConfig[] = [
   },
   {
     text: 'IPO Calendar',
+    shortText: 'IPOs',
     href: '/ipo-calendar',
     icon: 'tabler:calendar-dollar',
     section: 'Markets',
@@ -101,10 +105,8 @@ export const NAV_SETTINGS_CONFIG: NavItemConfig = {
   section: 'Manage',
 };
 
-// APP Config
-// ---------------------------------------------
-export const DRAWER_WIDTH = 232;
-export const DRAWER_COLLAPSED_WIDTH = 60;
+/** The four destinations that get their own slot in the phone tab bar; the rest live under "More". */
+export const NAV_MOBILE_PRIMARY = ['/dashboard', '/today', '/research', '/analytics'];
 
 // Theme
 export const THEME_MODE = 'dark';

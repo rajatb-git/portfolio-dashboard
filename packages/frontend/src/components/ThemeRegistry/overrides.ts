@@ -5,7 +5,9 @@ import {
   DATA_ACCENT,
   DENSITY,
   type Density,
+  BRAND,
   FONT_SIZE,
+  FONT_STACK_DISPLAY,
   FONT_STACK_MONO,
   MOTION,
   RADIUS,
@@ -120,6 +122,37 @@ export function overrides(theme: Theme, density: Density = 'comfortable') {
         // leaves a persistent outline reads as a rendering bug.
         ':focus-visible': focusRing,
 
+        // Shared motion vocabulary. Page entrance and the price-line draw are
+        // the only unprompted motion; everything else answers an action or a
+        // value that just changed.
+        '@keyframes pd-rise': {
+          from: { opacity: 0, transform: 'translateY(10px)' },
+          to: { opacity: 1, transform: 'none' },
+        },
+        '@keyframes pd-fade': { from: { opacity: 0 }, to: { opacity: 1 } },
+        '@keyframes pd-spin-in': {
+          from: { opacity: 0, transform: 'rotate(-90deg) scale(0.6)' },
+          to: { opacity: 1, transform: 'none' },
+        },
+        '@keyframes pd-draw': { to: { strokeDashoffset: 0 } },
+        '@keyframes pd-flash-up': {
+          '0%': { backgroundColor: sentiment.up.bg, color: sentiment.up.main },
+          '100%': { backgroundColor: 'transparent' },
+        },
+        '@keyframes pd-flash-down': {
+          '0%': { backgroundColor: sentiment.down.bg, color: sentiment.down.main },
+          '100%': { backgroundColor: 'transparent' },
+        },
+        '@keyframes pd-ping': {
+          '0%': { transform: 'scale(1)', opacity: 0.7 },
+          '80%, 100%': { transform: 'scale(2.6)', opacity: 0 },
+        },
+
+        '[data-display]': {
+          fontFamily: FONT_STACK_DISPLAY,
+          fontOpticalSizing: 'auto',
+        },
+
         '@media (prefers-reduced-motion: reduce)': {
           '*, *::before, *::after': {
             animationDuration: '0.01ms !important',
@@ -146,9 +179,13 @@ export function overrides(theme: Theme, density: Density = 'comfortable') {
       defaultProps: { elevation: 0 },
       styleOverrides: {
         root: {
-          borderRadius: RADIUS.xl,
+          borderRadius: RADIUS.xl + 2,
           border: `1px solid ${s.border}`,
-          backgroundImage: 'none',
+          // A faint top-lit wash: panels read as lit from above rather than
+          // as flat cut-outs, without a gradient anyone notices as decoration.
+          backgroundImage: isLight
+            ? 'none'
+            : 'linear-gradient(180deg, rgba(148,163,214,0.035) 0%, rgba(148,163,214,0) 140px)',
           backgroundColor: theme.palette.background.paper,
           // Lighter surface + drop shadow + top catch-light. On a near-black
           // canvas a shadow alone has nothing to darken, so the raised
@@ -182,8 +219,9 @@ export function overrides(theme: Theme, density: Density = 'comfortable') {
           textTransform: 'none',
           borderRadius: RADIUS.md,
           fontWeight: 550,
-          transition: `background-color ${MOTION.fast} ${MOTION.easing}, border-color ${MOTION.fast} ${MOTION.easing}, color ${MOTION.fast} ${MOTION.easing}`,
+          transition: `background-color ${MOTION.fast} ${MOTION.easing}, border-color ${MOTION.fast} ${MOTION.easing}, color ${MOTION.fast} ${MOTION.easing}, box-shadow ${MOTION.normal} ${MOTION.easing}, transform ${MOTION.instant} ${MOTION.easing}`,
           '&:focus-visible': focusRing,
+          '&:active:not(.Mui-disabled)': { transform: 'scale(0.97)' },
         },
         sizeSmall: { padding: '4px 10px', minHeight: 30 },
         sizeMedium: { padding: '6px 14px', minHeight: 36 },
@@ -191,6 +229,17 @@ export function overrides(theme: Theme, density: Density = 'comfortable') {
         contained: {
           boxShadow: 'none',
           '&:hover': { boxShadow: 'none' },
+        },
+        // The primary action wears the brand gradient — the one place outside
+        // the logo where it appears, so it stays a signal.
+        containedPrimary: {
+          backgroundImage: BRAND.gradient,
+          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.18)`,
+          '&:hover': {
+            backgroundImage: BRAND.gradient,
+            boxShadow: `inset 0 1px 0 rgba(255,255,255,0.18), 0 6px 20px ${alpha(BRAND.from, 0.35)}`,
+          },
+          '&.Mui-disabled': { backgroundImage: 'none' },
         },
         outlined: {
           borderColor: s.border,
@@ -296,7 +345,9 @@ export function overrides(theme: Theme, density: Density = 'comfortable') {
       defaultProps: { arrow: true, enterDelay: 250 },
       styleOverrides: {
         tooltip: {
-          backgroundColor: isLight ? '#0f1b2d' : '#1c2a40',
+          backgroundColor: isLight ? 'rgba(15,27,45,0.94)' : 'rgba(30,36,58,0.92)',
+          backdropFilter: 'blur(8px)',
+          border: isLight ? 'none' : `1px solid ${s.borderStrong}`,
           color: '#f1f5f9',
           fontSize: FONT_SIZE.xs,
           fontWeight: 450,
@@ -306,7 +357,7 @@ export function overrides(theme: Theme, density: Density = 'comfortable') {
           boxShadow: shadow.md,
           maxWidth: 320,
         },
-        arrow: { color: isLight ? '#0f1b2d' : '#1c2a40' },
+        arrow: { color: isLight ? 'rgba(15,27,45,0.94)' : 'rgba(30,36,58,0.92)' },
       },
     },
 
@@ -437,7 +488,13 @@ export function overrides(theme: Theme, density: Density = 'comfortable') {
 
     MuiDialogTitle: {
       styleOverrides: {
-        root: { fontSize: FONT_SIZE.lg, fontWeight: 650, padding: '18px 20px 10px' },
+        root: {
+          fontFamily: FONT_STACK_DISPLAY,
+          fontSize: FONT_SIZE.lg,
+          fontWeight: 650,
+          letterSpacing: '-0.015em',
+          padding: '18px 20px 10px',
+        },
       },
     },
 
@@ -466,15 +523,16 @@ export function overrides(theme: Theme, density: Density = 'comfortable') {
           fontWeight: 550,
           fontSize: FONT_SIZE.sm,
           color: theme.palette.text.secondary,
-          border: `1px solid ${s.border} !important`,
+          border: `1px solid transparent !important`,
           padding: '4px 11px',
-          transition: `background-color ${MOTION.fast} ${MOTION.easing}, color ${MOTION.fast} ${MOTION.easing}`,
+          transition: `background-color ${MOTION.normal} ${MOTION.easing}, color ${MOTION.fast} ${MOTION.easing}, box-shadow ${MOTION.normal} ${MOTION.easing}`,
           '&:focus-visible': focusRing,
           '&.Mui-selected': {
-            backgroundColor: alpha(theme.palette.primary.main, 0.14),
+            backgroundColor: isLight ? '#ffffff' : s.raised,
             color: isLight ? theme.palette.primary.dark : theme.palette.primary.light,
-            border: `1px solid ${alpha(theme.palette.primary.main, 0.35)} !important`,
-            '&:hover': { backgroundColor: alpha(theme.palette.primary.main, 0.2) },
+            border: `1px solid ${s.borderStrong} !important`,
+            boxShadow: `${shadow.xs}, ${s.highlight}`,
+            '&:hover': { backgroundColor: isLight ? '#ffffff' : s.raised },
           },
           '&:hover': { backgroundColor: s.hover },
         },
@@ -483,14 +541,28 @@ export function overrides(theme: Theme, density: Density = 'comfortable') {
 
     MuiToggleButtonGroup: {
       styleOverrides: {
-        root: { gap: 4, '& .MuiToggleButtonGroup-grouped': { margin: '0 !important' } },
+        // A segmented track: the options sit in a sunken groove and the
+        // selected one is raised out of it.
+        root: {
+          gap: 2,
+          padding: 3,
+          borderRadius: RADIUS.md + 2,
+          backgroundColor: isLight ? 'rgba(15,23,42,0.05)' : 'rgba(0,0,0,0.28)',
+          border: `1px solid ${s.border}`,
+          '& .MuiToggleButtonGroup-grouped': { margin: '0 !important' },
+        },
       },
     },
 
     MuiTabs: {
       styleOverrides: {
         root: { minHeight: 40 },
-        indicator: { height: 2, borderRadius: 2 },
+        indicator: {
+          height: 3,
+          borderRadius: 3,
+          backgroundImage: BRAND.gradient,
+          transition: `left ${MOTION.slow} ${MOTION.spring}, width ${MOTION.slow} ${MOTION.spring}`,
+        },
       },
     },
 
@@ -510,7 +582,12 @@ export function overrides(theme: Theme, density: Density = 'comfortable') {
     MuiSkeleton: {
       defaultProps: { animation: 'wave' },
       styleOverrides: {
-        root: { backgroundColor: isLight ? 'rgba(15,23,42,0.07)' : 'rgba(148,163,184,0.10)' },
+        root: {
+          backgroundColor: isLight ? 'rgba(15,23,42,0.07)' : 'rgba(129,140,248,0.08)',
+          '&::after': {
+            background: `linear-gradient(90deg, transparent, ${isLight ? 'rgba(99,102,241,0.08)' : 'rgba(129,140,248,0.12)'}, transparent)`,
+          },
+        },
         rounded: { borderRadius: RADIUS.md },
       },
     },

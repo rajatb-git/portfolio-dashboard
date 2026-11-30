@@ -1,169 +1,77 @@
-import { Box, Card, Chip, Divider, Skeleton, Stack, Typography } from '@mui/material';
-import moment from 'moment';
-import { useNavigate } from 'react-router-dom';
+import Box from '@mui/material/Box';
+import Skeleton from '@mui/material/Skeleton';
+import Typography from '@mui/material/Typography';
+import { Link } from 'react-router-dom';
 
-type Earnings = {
-  date: string;
-  epsEstimate: number | null;
-  revenueEstimate: number | null;
-  quarter: number;
-  year: number;
-  hour: string;
-};
+import { Iconify } from '@/components/Iconify';
+import { FONT_SIZE, FONT_STACK_DISPLAY, MOTION, RADIUS } from '@/components/ThemeRegistry/tokens';
+import Panel from '@/components/ui/Panel';
 
 type Props = {
   peers: string[];
-  earnings: Earnings | null;
   currentSymbol: string;
-  isPeersLoading: boolean;
-  isEarningsLoading: boolean;
+  isLoading: boolean;
 };
 
-function formatRevenue(v: number | null) {
-  if (!v) return '—';
-  if (v >= 1e9) return `$${(v / 1e9).toFixed(1)}B`;
-  if (v >= 1e6) return `$${(v / 1e6).toFixed(1)}M`;
-  return `$${v}`;
-}
-
-export default function ResearchPeersCard({
-  peers,
-  earnings,
-  currentSymbol,
-  isPeersLoading,
-  isEarningsLoading,
-}: Props) {
-  const navigate = useNavigate();
+export default function ResearchPeersCard({ peers, currentSymbol, isLoading }: Props) {
+  const others = peers.filter((p) => p !== currentSymbol);
 
   return (
-    <Stack spacing={2} sx={{ height: '100%' }}>
-      {/* Peers */}
-      <Card variant="outlined">
-        <Typography
-          sx={{
-            p: '10px 16px',
-            color: 'text.secondary',
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
-          }}
-        >
-          Peer Companies
+    <Panel title="Peers" icon="tabler:arrows-shuffle" subtitle="Companies in the same industry">
+      {isLoading ? (
+        <Skeleton variant="rounded" height={96} />
+      ) : others.length === 0 ? (
+        <Typography sx={{ fontSize: FONT_SIZE.sm, color: 'text.secondary' }}>
+          No peers listed for this symbol.
         </Typography>
-        <Divider />
-        {isPeersLoading ? (
-          <Skeleton variant="rectangular" height={80} sx={{ m: 2, borderRadius: 1 }} />
-        ) : (
-          <Box sx={{ p: 1.5, display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
-            {peers
-              .filter((p) => p !== currentSymbol)
-              .map((peer) => (
-                <Chip
-                  key={peer}
-                  label={peer}
-                  size="small"
-                  onClick={() => navigate(`/research?searchText=${encodeURIComponent(peer)}`)}
-                  sx={{
-                    fontSize: '0.72rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    bgcolor: 'rgba(59,130,246,0.10)',
-                    color: 'primary.main',
-                    border: '1px solid rgba(59,130,246,0.22)',
-                    '&:hover': { bgcolor: 'rgba(59,130,246,0.22)' },
-                  }}
-                />
-              ))}
-          </Box>
-        )}
-      </Card>
-
-      {/* Next Earnings */}
-      <Card variant="outlined">
-        <Typography
-          sx={{
-            p: '10px 16px',
-            color: 'text.secondary',
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
-          }}
-        >
-          Next Earnings
-        </Typography>
-        <Divider />
-        {isEarningsLoading ? (
-          <Skeleton variant="rectangular" height={80} sx={{ m: 2, borderRadius: 1 }} />
-        ) : earnings ? (
-          <Box sx={{ p: 2 }}>
-            <Stack direction="row" sx={{ alignItems: 'baseline', mb: 1.5 }} spacing={1}>
-              <Typography sx={{ fontSize: '1.1rem', fontWeight: 700, color: 'text.primary' }}>
-                {moment(earnings.date).format('MMM D, YYYY')}
+      ) : (
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(92px, 1fr))', gap: 1 }}>
+          {others.map((peer) => (
+            <Box
+              key={peer}
+              component={Link}
+              to={`/research?searchText=${encodeURIComponent(peer)}`}
+              aria-label={`Research ${peer}`}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 0.5,
+                px: 1.25,
+                py: 1,
+                borderRadius: `${RADIUS.md}px`,
+                border: '1px solid',
+                borderColor: 'divider',
+                bgcolor: 'action.hover',
+                color: 'text.primary',
+                textDecoration: 'none',
+                transition: `border-color ${MOTION.fast} ${MOTION.easing}, transform ${MOTION.normal} ${MOTION.spring}`,
+                '& .peer-arrow': {
+                  opacity: 0.35,
+                  transition: `transform ${MOTION.normal} ${MOTION.spring}, opacity ${MOTION.fast}`,
+                },
+                '&:hover': {
+                  borderColor: 'primary.main',
+                  transform: 'translateY(-2px)',
+                  '& .peer-arrow': { opacity: 1, transform: 'translate(2px, -2px)' },
+                },
+              }}
+            >
+              <Typography
+                sx={{
+                  fontFamily: FONT_STACK_DISPLAY,
+                  fontWeight: 700,
+                  fontSize: FONT_SIZE.md,
+                  letterSpacing: '-0.02em',
+                }}
+              >
+                {peer}
               </Typography>
-              <Typography sx={{ fontSize: '0.72rem', color: 'text.disabled' }}>
-                Q{earnings.quarter} FY{earnings.year}
-                {earnings.hour === 'bmo' ? ' · Pre-market' : earnings.hour === 'amc' ? ' · After-close' : ''}
-              </Typography>
-            </Stack>
-            <Stack direction="row" spacing={3}>
-              <Box>
-                <Typography
-                  sx={{
-                    fontSize: '0.68rem',
-                    color: 'text.disabled',
-                    mb: 0.25,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                  }}
-                >
-                  EPS Est.
-                </Typography>
-                <Typography sx={{ fontSize: '0.88rem', fontWeight: 600, color: 'text.primary' }}>
-                  {earnings.epsEstimate != null ? `$${earnings.epsEstimate.toFixed(2)}` : '—'}
-                </Typography>
-              </Box>
-              <Box>
-                <Typography
-                  sx={{
-                    fontSize: '0.68rem',
-                    color: 'text.disabled',
-                    mb: 0.25,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                  }}
-                >
-                  Rev. Est.
-                </Typography>
-                <Typography sx={{ fontSize: '0.88rem', fontWeight: 600, color: 'text.primary' }}>
-                  {formatRevenue(earnings.revenueEstimate)}
-                </Typography>
-              </Box>
-              <Box>
-                <Typography
-                  sx={{
-                    fontSize: '0.68rem',
-                    color: 'text.disabled',
-                    mb: 0.25,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                  }}
-                >
-                  In
-                </Typography>
-                <Typography sx={{ fontSize: '0.88rem', fontWeight: 600, color: 'primary.main' }}>
-                  {moment(earnings.date).fromNow()}
-                </Typography>
-              </Box>
-            </Stack>
-          </Box>
-        ) : (
-          <Typography sx={{ p: 2, fontSize: '0.78rem', color: 'text.disabled' }}>
-            No upcoming earnings found.
-          </Typography>
-        )}
-      </Card>
-    </Stack>
+              <Iconify className="peer-arrow" icon="tabler:arrow-up-right" width={15} aria-hidden />
+            </Box>
+          ))}
+        </Box>
+      )}
+    </Panel>
   );
 }

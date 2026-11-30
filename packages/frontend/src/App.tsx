@@ -8,14 +8,15 @@ import { ToastContainer } from 'react-toastify';
 import AuthGate from '@/components/AuthGate';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import FloatingTools, { useAppPaneNarrow } from '@/components/FloatingTools';
-import Sidebar from '@/components/Nav/Sidebar';
+import MobileTabBar from '@/components/Nav/MobileTabBar';
+import NavRail, { railOuterWidth } from '@/components/Nav/NavRail';
 import TopBar from '@/components/Nav/TopBar';
 import PWAInstallPrompt from '@/components/PWAInstallPrompt';
 import { useThemeMode } from '@/components/ThemeRegistry/ThemeModeContext';
 import ThemeRegistry from '@/components/ThemeRegistry/ThemeRegistry';
-import { TOPBAR_HEIGHT } from '@/components/ThemeRegistry/tokens';
+import { MOTION, TABBAR_HEIGHT, TOPBAR_HEIGHT } from '@/components/ThemeRegistry/tokens';
 import StateView from '@/components/ui/StateView';
-import { DRAWER_COLLAPSED_WIDTH, DRAWER_WIDTH, NAV_CONFIG, NAV_SETTINGS_CONFIG } from '@/config';
+import { NAV_CONFIG, NAV_SETTINGS_CONFIG } from '@/config';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { DashboardDataProvider } from '@/contexts/DashboardDataContext';
 import { DemoModeProvider } from '@/contexts/DemoModeContext';
@@ -85,23 +86,53 @@ function useDocumentTitle() {
   }, [location.pathname, location.search]);
 }
 
+const STAGGER: Record<string, { animationDelay: string }> = Object.fromEntries(
+  Array.from({ length: 8 }, (_, i) => [`& > * > *:nth-of-type(${i + 1})`, { animationDelay: `${i * 45}ms` }])
+);
+
+/**
+ * The one orchestrated entrance: on each route change the page's sections
+ * rise in sequence. Nothing else animates unprompted.
+ */
+function PageTransition({ children }: { children: React.ReactNode }) {
+  const location = useLocation();
+  return (
+    <Box
+      key={location.pathname}
+      sx={{
+        animation: `pd-fade ${MOTION.slow} ${MOTION.easeOut} backwards`,
+        '& > * > *': { animation: `pd-rise 520ms ${MOTION.easeOut} backwards` },
+        ...STAGGER,
+      }}
+    >
+      {children}
+    </Box>
+  );
+}
+
 function AppShell() {
-  const [collapsed, setCollapsed] = React.useState(() => localStorage.getItem('nav_collapsed') === 'true');
-  const [mobileOpen, setMobileOpen] = React.useState(false);
+  // Stored as "collapsed" for continuity with the old sidebar's setting.
+  const [expanded, setExpanded] = React.useState(() => localStorage.getItem('nav_collapsed') === 'false');
   const narrowPane = useAppPaneNarrow();
   const isMobile = useMediaQuery('(max-width: 899.95px)') || narrowPane;
   const location = useLocation();
   useDocumentTitle();
 
   const handleToggle = () => {
-    setCollapsed((prev) => {
+    setExpanded((prev) => {
       const next = !prev;
-      localStorage.setItem('nav_collapsed', String(next));
+      localStorage.setItem('nav_collapsed', String(!next));
       return next;
     });
   };
 
-  const drawerWidth = collapsed ? DRAWER_COLLAPSED_WIDTH : DRAWER_WIDTH;
+  const railWidth = railOuterWidth(expanded);
+
+  // Floating controls pinned to the bottom edge (the tools dial, toasts) read
+  // this to clear the phone tab bar.
+  React.useEffect(() => {
+    document.documentElement.style.setProperty('--pd-tabbar', isMobile ? `${TABBAR_HEIGHT + 10}px` : '0px');
+  }, [isMobile]);
 
   return (
     <>
@@ -112,15 +143,9 @@ function AppShell() {
         Skip to content
       </a>
 
-      <Sidebar
-        collapsed={collapsed}
-        onToggle={handleToggle}
-        isMobile={isMobile}
-        mobileOpen={mobileOpen}
-        onMobileDrawer={setMobileOpen}
-      />
+      {isMobile ? <MobileTabBar /> : <NavRail expanded={expanded} onToggle={handleToggle} />}
 
-      <TopBar isMobile={isMobile} drawerWidth={drawerWidth} onOpenMobileDrawer={() => setMobileOpen(true)} />
+      <TopBar isMobile={isMobile} leftOffset={railWidth} />
 
       <Box
         component="main"
@@ -130,33 +155,38 @@ function AppShell() {
           flexGrow: 1,
           minWidth: 0,
           bgcolor: 'background.default',
-          ml: isMobile ? 0 : `${drawerWidth}px`,
+          ml: isMobile ? 0 : `${railWidth}px`,
           mt: `${TOPBAR_HEIGHT}px`,
-          p: { xs: 1.5, sm: 2, lg: 3 },
-          transition: 'margin-left 200ms cubic-bezier(0.4, 0, 0.2, 1)',
+          px: { xs: 1.5, sm: 2, lg: 3 },
+          pl: { md: isMobile ? undefined : 1 },
+          pt: { xs: 1, sm: 1.5 },
+          pb: isMobile ? `calc(${TABBAR_HEIGHT + 28}px + env(safe-area-inset-bottom))` : 4,
+          transition: `margin-left ${MOTION.slow} ${MOTION.easeOut}`,
           outline: 'none',
         }}
       >
         <ErrorBoundary key={location.pathname + location.search}>
           <React.Suspense fallback={<RouteFallback />}>
-            <Routes>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/today" element={<Today />} />
-              <Route path="/analytics" element={<Analytics />} />
-              <Route path="/rebalance" element={<Rebalance />} />
-              <Route path="/alerts" element={<Alerts />} />
-              <Route path="/import" element={<Import />} />
-              <Route path="/database" element={<Database />} />
-              <Route path="/ipo-calendar" element={<IPOCalendar />} />
-              <Route path="/ipo-calendar/:id" element={<IPODetail />} />
-              <Route path="/notifications" element={<Notifications />} />
-              <Route path="/logs" element={<Logs />} />
-              <Route path="/changelog" element={<Changelog />} />
-              <Route path="/research" element={<Research />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+            <PageTransition>
+              <Routes>
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/today" element={<Today />} />
+                <Route path="/analytics" element={<Analytics />} />
+                <Route path="/rebalance" element={<Rebalance />} />
+                <Route path="/alerts" element={<Alerts />} />
+                <Route path="/import" element={<Import />} />
+                <Route path="/database" element={<Database />} />
+                <Route path="/ipo-calendar" element={<IPOCalendar />} />
+                <Route path="/ipo-calendar/:id" element={<IPODetail />} />
+                <Route path="/notifications" element={<Notifications />} />
+                <Route path="/logs" element={<Logs />} />
+                <Route path="/changelog" element={<Changelog />} />
+                <Route path="/research" element={<Research />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </PageTransition>
           </React.Suspense>
         </ErrorBoundary>
       </Box>
@@ -181,7 +211,7 @@ function Toasts() {
       theme={resolvedMode}
       stacked
       // Clears the floating agent/monitor button in the same corner.
-      style={{ bottom: 'calc(88px + env(safe-area-inset-bottom))' }}
+      style={{ bottom: 'calc(88px + var(--pd-tabbar, 0px) + env(safe-area-inset-bottom))' }}
     />
   );
 }

@@ -20,6 +20,7 @@ import moment from 'moment';
 import * as React from 'react';
 
 import type { SymbolPosition } from '@/api/holdings';
+import { FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import { Iconify } from '@/components/Iconify';
 import type { MockTradeInitial } from '@/components/Tax/MockTradeDialog';
 import TaxLotsEditDialog from '@/components/Tax/TaxLotsEditDialog';
@@ -119,15 +120,15 @@ export default function ResearchPositionDetailsCard({
       <Stack direction="row" sx={{ alignItems: 'center', p: '6px 8px 6px 16px', minHeight: 40 }}>
         <Typography
           sx={{
-            color: 'text.secondary',
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
+            fontFamily: FONT_STACK_DISPLAY,
+            fontWeight: 650,
+            fontSize: '0.9375rem',
+            letterSpacing: '-0.015em',
+            color: 'text.primary',
             flexGrow: 1,
           }}
         >
-          Position Details & Tax Lots
+          Your position and tax lots
         </Typography>
         <Button
           size="small"

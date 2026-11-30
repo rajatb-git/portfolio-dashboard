@@ -17,6 +17,7 @@ import {
 } from '@mui/material';
 import moment from 'moment';
 
+import { FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import { Iconify } from '@/components/Iconify';
 import { IAccount } from '@/models/AccountsModel';
 import { ITransaction } from '@/models/TransactionsModel';
@@ -73,14 +74,14 @@ export default function ResearchTransactionsCard({ transactions, accounts, isLoa
       >
         <Typography
           sx={{
-            color: 'text.secondary',
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
+            fontFamily: FONT_STACK_DISPLAY,
+            fontWeight: 650,
+            fontSize: '0.9375rem',
+            letterSpacing: '-0.015em',
+            color: 'text.primary',
           }}
         >
-          Transaction History
+          Your transactions
         </Typography>
         <Chip
           label={sorted.length}

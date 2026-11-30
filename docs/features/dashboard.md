@@ -28,7 +28,7 @@ cash balance in one step.
 
 ::: tip Press ⌘K / Ctrl-K
 The command palette jumps to any page or looks up a ticker without touching the
-sidebar.
+navigation.
 :::
 
 ### How a row is built

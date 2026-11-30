@@ -16,6 +16,7 @@ import {
 import moment from 'moment';
 
 import type { AgentInsight } from '@/api/live';
+import { FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import { Iconify } from '@/components/Iconify';
 
 const SENTIMENT_CONFIG = {
@@ -149,14 +150,14 @@ export default function AgentInsightsCard({ insight, isLoading, error, onRefresh
           <Iconify icon="fluent:brain-sparkle-20-filled" width={16} sx={{ color: 'var(--pd-ai)' }} />
           <Typography
             sx={{
-              color: 'text.secondary',
-              fontWeight: 700,
-              fontSize: '0.72rem',
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
+              fontFamily: FONT_STACK_DISPLAY,
+              fontWeight: 650,
+              fontSize: '0.9375rem',
+              letterSpacing: '-0.015em',
+              color: 'text.primary',
             }}
           >
-            AI Agent Insights
+            AI insights
           </Typography>
         </Stack>
         {onRefresh && (

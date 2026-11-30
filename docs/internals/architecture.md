@@ -85,7 +85,7 @@ pages/             route-level components (Dashboard, Today, Analytics, Rebalanc
                    Database, Logs, Changelog, Settings)
 components/        reusable UI. Notables:
   ThemeRegistry/     palette + theme + MUI overrides + dark/light context
-  Nav/Drawer.tsx     sidebar + top app bar + command-K search
+  Nav/               desktop nav rail, phone tab bar, top bar + command-K search
   DashboardTable/    filterable, sortable holdings table
   Analytics/         charts and cards for the analytics page
   Research/          per-ticker research cards (insights, earnings, insider)
