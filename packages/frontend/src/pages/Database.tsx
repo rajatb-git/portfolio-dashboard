@@ -26,12 +26,13 @@ import {
 import type { GridColDef } from '@mui/x-data-grid';
 import moment from 'moment';
 import * as React from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 
 import apis from '@/api';
 import CashDialog from '@/components/CashDialog';
 import GenericGrid from '@/components/DataGrid';
+import DatabaseFilters, { useDatabaseFilters } from '@/components/Database/DatabaseFilters';
 import { Iconify } from '@/components/Iconify';
 import { FONT_SIZE } from '@/components/ThemeRegistry/tokens';
 import type { IAccount } from '@/models/AccountsModel';
@@ -566,8 +567,26 @@ function AccountsManager({
 
 export default function Database() {
   const [isLoading, setIsLoading] = React.useState(true);
-  const [activeCollection, setActiveCollection] = React.useState<CollectionName>('holdings');
+  const [params, setParams] = useSearchParams();
+  const requested = params.get('collection') as CollectionName | null;
+  const activeCollection: CollectionName = COLLECTIONS.some((c) => c.value === requested) ? requested! : 'holdings';
+  // A different table has different types and actions, so its filters start clear.
+  const setActiveCollection = (next: CollectionName) =>
+    setParams(next === 'holdings' ? {} : { collection: next }, { replace: true });
   const [records, setRecords] = React.useState<Array<IAccount | IHoldings | ITransaction>>([]);
+  const [accounts, setAccounts] = React.useState<IAccount[]>([]);
+  const rows = records as unknown as Array<Record<string, unknown>>;
+  const filterState = useDatabaseFilters(activeCollection, rows, accounts);
+  const shownCount = filterState.active ? rows.filter(filterState.predicate).length : rows.length;
+  // Rows store the account's ID; show its name, which is what the filter and search use.
+  const gridColumns = React.useMemo(() => {
+    const names = new Map(accounts.map((a) => [a.id, a.name]));
+    return (columns[activeCollection] ?? []).map((col) =>
+      col.field === 'accountId'
+        ? { ...col, valueFormatter: (value: string | undefined) => (value ? (names.get(value) ?? value) : '—') }
+        : col
+    );
+  }, [accounts, activeCollection]);
   const [flushDialogOpen, setFlushDialogOpen] = React.useState(false);
   const [flushing, setFlushing] = React.useState(false);
 
@@ -626,6 +645,14 @@ export default function Database() {
     loadData();
   }, [activeCollection]);
 
+  // Account names make account IDs searchable and readable in the filter.
+  React.useEffect(() => {
+    apis.accounts
+      .getAll()
+      .then((res) => setAccounts(res ?? []))
+      .catch((err) => toast.error(err.message || 'Failed to load accounts'));
+  }, []);
+
   return (
     <>
       <Stack
@@ -680,8 +707,24 @@ export default function Database() {
         </Stack>
       </Stack>
 
+      {!isLoading && records.length > 0 && (
+        <DatabaseFilters
+          collection={activeCollection}
+          rows={rows}
+          accounts={accounts}
+          shown={shownCount}
+          state={filterState}
+        />
+      )}
+
       {activeCollection === 'accounts' ? (
-        <AccountsManager accounts={records as IAccount[]} isLoading={isLoading} onRefresh={loadData} />
+        <AccountsManager
+          accounts={(records as IAccount[]).filter((a) =>
+            filterState.predicate(a as unknown as Record<string, unknown>)
+          )}
+          isLoading={isLoading}
+          onRefresh={loadData}
+        />
       ) : (
         !isLoading && (
           <GenericGrid
@@ -691,9 +734,10 @@ export default function Database() {
             createRecord={createRecord}
             loadData={loadData}
             activeCollection={activeCollection}
-            dynamicColumns={columns[activeCollection]}
+            dynamicColumns={gridColumns}
             refreshPage={loadData}
             readOnly={isReadOnlyCollection}
+            rowFilter={filterState.active ? filterState.predicate : undefined}
           />
         )
       )}

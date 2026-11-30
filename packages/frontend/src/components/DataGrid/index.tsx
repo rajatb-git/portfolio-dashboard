@@ -72,6 +72,8 @@ export default function GenericGrid(props: {
   dynamicColumns: Array<GridColDef>;
   refreshPage: any;
   readOnly?: boolean;
+  /** Hides rows that fail it. A row being added is always shown. */
+  rowFilter?: (row: any) => boolean;
 }) {
   const [rows, setRows] = React.useState<Array<any>>(props.initialRows);
   const [rowModesModel, setRowModesModel] = React.useState<GridRowModesModel>({});
@@ -230,7 +232,10 @@ export default function GenericGrid(props: {
     >
       <Card variant="outlined" sx={{ background: 'transparent', height: '80vh' }}>
         <DataGrid
-          rows={rows}
+          rows={props.rowFilter ? rows.filter((row) => row.isNew || props.rowFilter?.(row)) : rows}
+          localeText={{
+            noRowsLabel: rows.length && props.rowFilter ? 'No records match these filters' : 'No records yet',
+          }}
           columns={columns}
           editMode="row"
           rowModesModel={rowModesModel}
