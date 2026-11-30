@@ -185,7 +185,10 @@ function ToolsDial({
       sx={{
         position: 'fixed',
         right: { xs: 16, sm: 24 },
-        bottom: { xs: 'calc(16px + env(safe-area-inset-bottom))', sm: 24 },
+        bottom: {
+          xs: 'calc(16px + var(--pd-tabbar, 0px) + env(safe-area-inset-bottom))',
+          sm: 'calc(24px + var(--pd-tabbar, 0px))',
+        },
         zIndex: theme.zIndex.appBar + 5,
         '& .MuiSpeedDialAction-staticTooltipLabel': {
           whiteSpace: 'nowrap',

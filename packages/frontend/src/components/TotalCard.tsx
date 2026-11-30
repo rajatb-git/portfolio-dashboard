@@ -55,10 +55,8 @@ export default function TotalCard({ total, onManageCash }: TotalCardProps) {
           <Typography
             noWrap
             sx={{
-              fontSize: FONT_SIZE.micro,
-              fontWeight: 700,
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
+              fontSize: FONT_SIZE.xs,
+              fontWeight: 550,
               color: 'text.secondary',
               minWidth: 0,
             }}

@@ -1,3 +1,4 @@
+import { FONT_SIZE, FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import {
   Box,
   Button,
@@ -85,14 +86,14 @@ export default function RealizedGainsCard({ data, isLoading }: Props) {
         <Iconify icon="mdi:cash-register" width={16} sx={{ color: 'primary.main' }} />
         <Typography
           sx={{
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            color: 'text.secondary',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
+            fontFamily: FONT_STACK_DISPLAY,
+            fontWeight: 650,
+            fontSize: '0.9375rem',
+            letterSpacing: '-0.015em',
+            color: 'text.primary',
           }}
         >
-          Realized Gains (Tax)
+          Realized gains
         </Typography>
         <Box sx={{ flexGrow: 1 }} />
         {!isLoading && years.length > 0 && (
@@ -146,39 +147,29 @@ export default function RealizedGainsCard({ data, isLoading }: Props) {
               sx={{ flexWrap: 'wrap', px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}
             >
               <Box>
-                <Typography sx={{ fontSize: '0.65rem', color: 'text.disabled', textTransform: 'uppercase' }}>
-                  Net Gain/Loss
-                </Typography>
+                <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.disabled' }}>Net Gain/Loss</Typography>
                 <Typography sx={{ fontSize: '1.1rem', fontWeight: 700, color: gainColor(summary.gain) }}>
                   {signed(summary.gain)}
                 </Typography>
               </Box>
               <Box>
-                <Typography sx={{ fontSize: '0.65rem', color: 'text.disabled', textTransform: 'uppercase' }}>
-                  Short-term
-                </Typography>
+                <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.disabled' }}>Short-term</Typography>
                 <Typography sx={{ fontSize: '0.95rem', fontWeight: 600, color: gainColor(summary.shortTermGain) }}>
                   {signed(summary.shortTermGain)}
                 </Typography>
               </Box>
               <Box>
-                <Typography sx={{ fontSize: '0.65rem', color: 'text.disabled', textTransform: 'uppercase' }}>
-                  Long-term
-                </Typography>
+                <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.disabled' }}>Long-term</Typography>
                 <Typography sx={{ fontSize: '0.95rem', fontWeight: 600, color: gainColor(summary.longTermGain) }}>
                   {signed(summary.longTermGain)}
                 </Typography>
               </Box>
               <Box>
-                <Typography sx={{ fontSize: '0.65rem', color: 'text.disabled', textTransform: 'uppercase' }}>
-                  Proceeds
-                </Typography>
+                <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.disabled' }}>Proceeds</Typography>
                 <Typography sx={{ fontSize: '0.95rem', fontWeight: 600 }}>{fnCurrency(summary.proceeds)}</Typography>
               </Box>
               <Box>
-                <Typography sx={{ fontSize: '0.65rem', color: 'text.disabled', textTransform: 'uppercase' }}>
-                  Sales
-                </Typography>
+                <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.disabled' }}>Sales</Typography>
                 <Typography sx={{ fontSize: '0.95rem', fontWeight: 600 }}>{summary.count}</Typography>
               </Box>
             </Stack>

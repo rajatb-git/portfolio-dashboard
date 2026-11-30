@@ -18,10 +18,8 @@ import type { IAccount } from '@/models/AccountsModel';
 import type { IAlertStatus } from '@/models/AlertModel';
 import type { Column } from '@/types';
 import LocalStorageUtil from '@/utils/localStorage';
-import { fnCurrency } from '@/utils/formatNumber';
 import { FONT_SIZE } from '@/components/ThemeRegistry/tokens';
-import StatTile from '@/components/ui/StatTile';
-import { useSentiment } from '@/components/ui/useSentiment';
+import PortfolioHero from '@/components/Dashboard/PortfolioHero';
 import TableNoData from '../Table/TableNoData';
 import { TableSkeleton } from '../Table/TableSkeleton';
 import TotalCard from '../TotalCard';
@@ -275,65 +273,21 @@ export default function Table<T>({
   const grandInvested = portfolioTotals.reduce((s, t) => s + t.totalInvestment, 0);
   const grandGL = portfolioTotals.reduce((s, t) => s + t.totalGL, 0);
   const grandGLPercent = grandInvested > 0 ? grandGL / grandInvested : 0;
-  const grandGLTone = useSentiment(grandGL);
 
   const totalCash = portfolioTotals.reduce((s, t) => s + (t.cashBalance ?? 0), 0);
-  const positionCount = new Set(enrichedRows.map((r) => r.symbol)).size;
 
   return (
     <>
-      {/* Portfolio headline. The single most important number on the page gets
-          the largest tile; everything else supports it. */}
-      <Grid container spacing={1.5} sx={{ mb: 2 }}>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <StatTile
-            label="Portfolio value"
-            value={fnCurrency(grandValue)}
-            delta={grandGLPercent}
-            deltaFormat="percent"
-            icon="tabler:wallet"
-            loading={isLoading}
-            emphasis
-          />
-        </Grid>
-        <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
-          <StatTile
-            label="Total gain / loss"
-            value={
-              <Box component="span" sx={{ color: grandGLTone.main }}>
-                {grandGL > 0 ? '+' : ''}
-                {fnCurrency(grandGL)}
-              </Box>
-            }
-            icon="tabler:chart-line"
-            loading={isLoading}
-            hint="Unrealised gain or loss across every account, against cost basis."
-          />
-        </Grid>
-        <Grid size={{ xs: 6, sm: 6, lg: 3 }}>
-          <StatTile
-            label="Invested"
-            value={fnCurrency(grandInvested)}
-            icon="tabler:pig-money"
-            loading={isLoading}
-            hint="Total cost basis of all open positions."
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3 }}>
-          <StatTile
-            label="Cash"
-            value={fnCurrency(totalCash)}
-            icon="tabler:cash"
-            loading={isLoading}
-            footer={
-              <Typography sx={{ fontSize: FONT_SIZE.micro, color: 'text.disabled' }}>
-                {positionCount} position{positionCount === 1 ? '' : 's'} · {portfolioTotals.length} account
-                {portfolioTotals.length === 1 ? '' : 's'}
-              </Typography>
-            }
-          />
-        </Grid>
-      </Grid>
+      <PortfolioHero
+        rows={rows as unknown as HoldingAggregate[]}
+        value={grandValue}
+        invested={grandInvested}
+        gl={grandGL}
+        glPercent={grandGLPercent}
+        cash={totalCash}
+        accountCount={portfolioTotals.length}
+        loading={isLoading}
+      />
 
       {pendingSymbols.length > 0 && (
         <Alert severity="info" sx={{ mb: 2, py: 0.5 }}>
@@ -379,10 +333,8 @@ export default function Table<T>({
           <Iconify icon={summaryCollapsed ? 'tabler:chevron-right' : 'tabler:chevron-down'} width={16} aria-hidden />
           <Typography
             sx={{
-              fontSize: FONT_SIZE.micro,
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.07em',
+              fontSize: FONT_SIZE.xs,
+              fontWeight: 550,
               color: 'inherit',
             }}
           >

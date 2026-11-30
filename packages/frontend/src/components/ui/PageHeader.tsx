@@ -4,7 +4,7 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import { FONT_SIZE } from '@/components/ThemeRegistry/tokens';
+import { FONT_SIZE, FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 
 type PageHeaderProps = {
   title: string;
@@ -21,7 +21,7 @@ type PageHeaderProps = {
  */
 export default function PageHeader({ title, subtitle, actions, children }: PageHeaderProps) {
   return (
-    <Box component="header" sx={{ mb: 2 }}>
+    <Box component="header" sx={{ mb: 2.5 }}>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         sx={{
@@ -33,12 +33,18 @@ export default function PageHeader({ title, subtitle, actions, children }: PageH
         <Box sx={{ minWidth: 0 }}>
           <Typography
             component="h1"
-            sx={{ fontSize: FONT_SIZE.xl, fontWeight: 680, letterSpacing: '-0.02em', lineHeight: 1.25 }}
+            sx={{
+              fontFamily: FONT_STACK_DISPLAY,
+              fontSize: { xs: '1.625rem', md: '2rem' },
+              fontWeight: 700,
+              letterSpacing: '-0.035em',
+              lineHeight: 1.1,
+            }}
           >
             {title}
           </Typography>
           {subtitle && (
-            <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.secondary', mt: 0.25 }}>{subtitle}</Typography>
+            <Typography sx={{ fontSize: FONT_SIZE.sm, color: 'text.secondary', mt: 0.5 }}>{subtitle}</Typography>
           )}
         </Box>
 

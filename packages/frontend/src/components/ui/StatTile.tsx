@@ -9,7 +9,7 @@ import Typography from '@mui/material/Typography';
 import { alpha, type SxProps, type Theme } from '@mui/material/styles';
 
 import { Iconify } from '@/components/Iconify';
-import { FONT_SIZE, MOTION } from '@/components/ThemeRegistry/tokens';
+import { FONT_SIZE, FONT_STACK, MOTION, RADIUS } from '@/components/ThemeRegistry/tokens';
 
 import Delta from './Delta';
 import Sparkline from './Sparkline';
@@ -33,8 +33,8 @@ type StatTileProps = {
 };
 
 /**
- * A single KPI. The value is the loudest element in the tile; the label is a
- * quiet uppercase kicker so a row of tiles scans as a row of numbers.
+ * A single KPI. The value is the loudest element in the tile; the label is
+ * quiet so a row of tiles scans as a row of numbers.
  */
 export default function StatTile({
   label,
@@ -56,14 +56,28 @@ export default function StatTile({
   const body = (
     <Stack spacing={emphasis ? 0.75 : 0.5} sx={{ minWidth: 0, width: '100%' }}>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 0.625, minWidth: 0 }}>
-        {icon && <Iconify icon={icon} width={13} sx={{ color: 'text.disabled', flexShrink: 0 }} aria-hidden />}
+        {icon && (
+          <Box
+            aria-hidden
+            sx={{
+              display: 'grid',
+              placeItems: 'center',
+              width: 22,
+              height: 22,
+              borderRadius: `${RADIUS.sm}px`,
+              bgcolor: 'action.hover',
+              color: 'text.secondary',
+              flexShrink: 0,
+            }}
+          >
+            <Iconify icon={icon} width={13} />
+          </Box>
+        )}
         <Typography
           noWrap
           sx={{
-            fontSize: FONT_SIZE.micro,
-            fontWeight: 700,
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
+            fontSize: FONT_SIZE.sm,
+            fontWeight: 500,
             color: 'text.secondary',
             minWidth: 0,
           }}
@@ -95,9 +109,11 @@ export default function StatTile({
           sx={{
             // The headline tile is a quarter of the row on a laptop; scale with
             // the viewport there so a six-figure total isn't cut to "$147,20…".
-            fontSize: emphasis ? { xs: FONT_SIZE.hero, lg: `clamp(1.75rem, 2.2vw, ${FONT_SIZE.hero})` } : '1.25rem',
-            fontWeight: emphasis ? 600 : 550,
-            letterSpacing: emphasis ? '-0.04em' : '-0.02em',
+            fontFamily: FONT_STACK,
+            fontVariantNumeric: 'tabular-nums',
+            fontSize: emphasis ? { xs: FONT_SIZE.hero, lg: `clamp(1.75rem, 2.2vw, ${FONT_SIZE.hero})` } : '1.5rem',
+            fontWeight: 600,
+            letterSpacing: emphasis ? '-0.045em' : '-0.03em',
             lineHeight: 1.05,
             color: 'text.primary',
           }}
@@ -141,7 +157,7 @@ export default function StatTile({
         color: 'inherit',
         ...(emphasis && {
           background: (t: Theme) =>
-            `linear-gradient(160deg, ${alpha(t.palette.primary.main, t.palette.mode === 'dark' ? 0.1 : 0.06)} 0%, transparent 62%)`,
+            `radial-gradient(120% 120% at 0% 0%, ${alpha(t.palette.primary.main, t.palette.mode === 'dark' ? 0.16 : 0.08)} 0%, transparent 60%), ${t.palette.background.paper}`,
         }),
         ...(interactive && {
           cursor: 'pointer',

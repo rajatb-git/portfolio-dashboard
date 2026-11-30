@@ -1,3 +1,4 @@
+import { FONT_SIZE, FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import { Box, Card, Divider, LinearProgress, Skeleton, Stack, Tooltip, Typography } from '@mui/material';
 
 import type { CorrelationMatrix } from '@/api/analytics';
@@ -32,14 +33,14 @@ export default function CorrelationMatrixCard({ data, isLoading }: Props) {
         <Iconify icon="mdi:grid" width={16} sx={{ color: 'primary.main' }} />
         <Typography
           sx={{
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            color: 'text.secondary',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
+            fontFamily: FONT_STACK_DISPLAY,
+            fontWeight: 650,
+            fontSize: '0.9375rem',
+            letterSpacing: '-0.015em',
+            color: 'text.primary',
           }}
         >
-          Diversification &amp; Correlation
+          Diversification and correlation
         </Typography>
       </Stack>
       <Divider />
@@ -60,9 +61,7 @@ export default function CorrelationMatrixCard({ data, isLoading }: Props) {
         <>
           <Stack sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }} spacing={1}>
             <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography sx={{ fontSize: '0.7rem', color: 'text.disabled', textTransform: 'uppercase' }}>
-                Diversification Score
-              </Typography>
+              <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.disabled' }}>Diversification Score</Typography>
               <Typography sx={{ fontSize: '1.1rem', fontWeight: 700, color: scoreColor(data.diversificationScore) }}>
                 {data.diversificationScore}/100
               </Typography>

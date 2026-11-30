@@ -4,6 +4,12 @@ The Analytics page is where the portfolio stops being a list of positions and
 starts being a shape: how concentrated it is, where the returns came from, how
 much risk you are carrying and what the tax consequences look like.
 
+Above the tabs, a **risk scorecard** sums up the portfolio in five numbers —
+annualized return, volatility, Sharpe ratio, worst drop (maximum drawdown) and
+beta — each with a plain-English verdict (for example, a Sharpe ratio of 1.4 is
+"Good") and a meter showing where it sits on that metric's usual range. The tab
+bar sticks to the top as you scroll.
+
 ## Performance
 
 **Portfolio performance chart** — your return over the selected range next to

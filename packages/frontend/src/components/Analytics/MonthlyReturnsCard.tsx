@@ -1,3 +1,4 @@
+import { FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import { Box, Card, Divider, Skeleton, Stack, Tooltip, Typography } from '@mui/material';
 
 import type { MonthlyReturns } from '@/api/analytics';
@@ -43,14 +44,14 @@ export default function MonthlyReturnsCard({ data, isLoading }: Props) {
         <Iconify icon="mdi:calendar-month" width={16} sx={{ color: 'primary.main' }} />
         <Typography
           sx={{
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            color: 'text.secondary',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
+            fontFamily: FONT_STACK_DISPLAY,
+            fontWeight: 650,
+            fontSize: '0.9375rem',
+            letterSpacing: '-0.015em',
+            color: 'text.primary',
           }}
         >
-          Monthly Returns
+          Monthly returns
         </Typography>
         <Box sx={{ flexGrow: 1 }} />
         {hasData && data.bestMonth && data.worstMonth && (

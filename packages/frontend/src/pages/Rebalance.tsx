@@ -26,6 +26,7 @@ import { toast } from 'react-toastify';
 import apis from '@/api';
 import type { RebalancePlan } from '@/api/rebalance';
 import { Iconify } from '@/components/Iconify';
+import DriftChart from '@/components/Rebalance/DriftChart';
 import PageHeader from '@/components/ui/PageHeader';
 import StateView from '@/components/ui/StateView';
 import StatTile from '@/components/ui/StatTile';
@@ -265,6 +266,8 @@ export default function Rebalance() {
         </Grid>
       </Grid>
 
+      {!loading && rows.length > 0 && <DriftChart rows={rows} />}
+
       <Card variant="outlined">
         {loading ? (
           <Box sx={{ p: 2 }}>
@@ -283,28 +286,16 @@ export default function Rebalance() {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: '0.72rem' }}>Symbol</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: '0.72rem' }}>
-                    Value
-                  </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: '0.72rem' }}>
-                    Current %
-                  </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: '0.72rem', width: 120 }}>
+                  <TableCell>Symbol</TableCell>
+                  <TableCell align="right">Value</TableCell>
+                  <TableCell align="right">Current %</TableCell>
+                  <TableCell align="right" sx={{ width: 120 }}>
                     Target %
                   </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: '0.72rem' }}>
-                    Drift
-                  </TableCell>
-                  <TableCell align="center" sx={{ fontWeight: 700, fontSize: '0.72rem' }}>
-                    Action
-                  </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: '0.72rem' }}>
-                    Trade
-                  </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: '0.72rem' }}>
-                    Shares
-                  </TableCell>
+                  <TableCell align="right">Drift</TableCell>
+                  <TableCell align="center">Action</TableCell>
+                  <TableCell align="right">Trade</TableCell>
+                  <TableCell align="right">Shares</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>

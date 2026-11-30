@@ -29,11 +29,8 @@ export default function Metric({ label, value, hint, layout = 'stack', valueColo
         color: 'text.secondary',
         whiteSpace: 'nowrap',
         ...(layout === 'stack' && {
-          fontSize: FONT_SIZE.micro,
-          fontWeight: 700,
-          letterSpacing: '0.055em',
-          textTransform: 'uppercase',
-          color: 'text.disabled',
+          fontSize: FONT_SIZE.xs,
+          fontWeight: 500,
         }),
       }}
     >

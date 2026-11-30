@@ -151,9 +151,10 @@ Every page has **exactly one** `PageHeader`, and it is the page's only `h1`.
 
 ## Navigation
 
-- Sidebar is always visible on desktop and collapses to an icon strip; on mobile it is a temporary overlay. Respect `DRAWER_WIDTH` / `DRAWER_COLLAPSED_WIDTH` in `config.ts`.
-- Add a new route to `NAV_CONFIG` with a `section` and a one-line `description` (the description is the collapsed-state tooltip).
-- The top bar holds global search (`⌘K`), market status and the theme toggle. It repeats the page title on mobile only — on desktop the page's own `h1` does that job.
+- On desktop, navigation is a floating rail (`Nav/NavRail.tsx`) inset from the window edges: a narrow icon-and-label strip that expands to full labels with section headings. Its widths are `RAIL_WIDTH` / `RAIL_EXPANDED_WIDTH` / `RAIL_GAP` in `tokens.ts`; use `railOuterWidth()` for the space it takes. The top of the rail shows the portfolio's day (`PortfolioPulse`), linking to Today.
+- On phones (and in a narrow split pane) it is a bottom tab bar (`Nav/MobileTabBar.tsx`) with the four `NAV_MOBILE_PRIMARY` destinations and a **More** sheet for the rest. Anything pinned to the bottom edge should clear it with `var(--pd-tabbar)`.
+- Add a new route to `NAV_CONFIG` with a `section` and a one-line `description` (the description is the narrow rail's tooltip). Give it a `shortText` if its name won't fit under the icon.
+- The top bar holds the section / page trail, global search (`⌘K`), market status and the theme toggle. It is clear until the page scrolls under it. On phones it shows the page title only once the page's own heading has scrolled away.
 - Page content goes inside the main layout; don't introduce a second header bar.
 
 ## Accessibility

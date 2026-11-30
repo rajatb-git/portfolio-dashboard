@@ -1,22 +1,28 @@
 # Research & AI insights
 
 The Research page is a per-ticker deep dive. Search a symbol (or press ⌘K and
-type one) and every card on the page loads in parallel.
+type one) and every part of the page loads in parallel. With no symbol, the page
+offers your holdings and recently researched tickers as one-click picks.
 
 ## What is on the page
 
-| Card | Contents |
+The **masthead** leads: the ticker, company, industry and exchange, the live
+price (it counts to each new quote and flashes green or red when it moves),
+today's price line drawn behind it, and gauges for where the price sits in
+today's range and its 52-week range. If you own the symbol, a strip under it
+shows your shares, market value, total gain and today's change.
+
+A tab bar under the masthead sticks to the top as you scroll and jumps between
+the sections below; it follows along to show which section you're reading.
+
+| Section | Cards |
 |---|---|
-| **Details** | Company profile and live quote — price, day range, market cap, industry, exchange |
-| **Metrics** | Fundamentals: valuation ratios, margins, growth, returns |
-| **Peers** | Comparable tickers, one click away |
-| **News** | Recent headlines with sources and links |
-| **Earnings history** | Reported vs estimated EPS, with surprises |
-| **Insider transactions** | Recent insider buying and selling |
-| **AI insights** | An AI-written synthesis of everything above — optional |
-| **Notes** | Your own free-text notes on the ticker, saved per symbol |
-| **Position details** | Your holding in this symbol, if you have one |
-| **Transactions** | Your buy/sell history for this symbol |
+| **Overview** | Price history (line or candles, 1 day to 3 years), analyst consensus (a verdict and the split behind it), and a countdown to the next earnings date |
+| **Your position** | Your holding and tax lots, if you have one, and your transactions in the symbol |
+| **Fundamentals** | Key statistics (valuation, beta, returns, growth, volume), company facts, and peers one click away |
+| **Earnings** | Reported against estimated EPS for the last four quarters, and recent insider trades |
+| **News** | The newest story first, then recent headlines with sources and links |
+| **Notes** | Your own notes on the ticker, saved per symbol, and AI insights (optional) |
 
 Every card fails independently: a missing peers list does not take the page
 down, and any failure raises a toast rather than a blank card.

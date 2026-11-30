@@ -32,13 +32,7 @@ export default function ToolbarButton({
   return (
     <Tooltip title={label}>
       <span>
-        <IconButton
-          size="small"
-          onClick={onClick}
-          disabled={disabled || busy}
-          aria-label={label}
-          sx={{ color, ...sx }}
-        >
+        <IconButton size="small" onClick={onClick} disabled={disabled || busy} aria-label={label} sx={{ color, ...sx }}>
           {busy ? (
             <CircularProgress size={size - 2} thickness={5} sx={{ color: 'inherit' }} />
           ) : (

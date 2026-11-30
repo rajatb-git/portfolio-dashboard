@@ -35,12 +35,12 @@ body {
 /* Painted before the theme mounts so a hard refresh in dark mode does not
    flash a white canvas. */
 body {
-  background-color: #07080b;
+  background-color: #06080f;
 }
 
 @media (prefers-color-scheme: light) {
   body {
-    background-color: #eceff5;
+    background-color: #eef1f8;
   }
 }
 

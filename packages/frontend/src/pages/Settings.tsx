@@ -1,3 +1,4 @@
+import { FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import {
   Box,
   Button,
@@ -64,12 +65,12 @@ function SettingsSection({ title, children }: { title: string; children: React.R
     <Card variant="outlined" sx={{ mb: 2 }}>
       <Typography
         sx={{
+          fontFamily: FONT_STACK_DISPLAY,
+          fontWeight: 650,
+          fontSize: '0.9375rem',
+          letterSpacing: '-0.015em',
+          color: 'text.primary',
           p: '10px 16px',
-          color: 'text.secondary',
-          fontWeight: 700,
-          fontSize: '0.72rem',
-          letterSpacing: '0.06em',
-          textTransform: 'uppercase',
         }}
       >
         {title}

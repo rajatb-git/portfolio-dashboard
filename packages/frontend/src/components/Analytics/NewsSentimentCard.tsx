@@ -1,14 +1,6 @@
+import { FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import * as React from 'react';
-import {
-  Box,
-  Card,
-  Chip,
-  Divider,
-  LinearProgress,
-  Skeleton,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Box, Card, Chip, Divider, LinearProgress, Skeleton, Stack, Typography } from '@mui/material';
 import { Iconify } from '@/components/Iconify';
 
 type SymbolSentiment = {
@@ -61,14 +53,14 @@ export default function NewsSentimentCard({ sentiment, isLoading }: Props) {
         <Iconify icon="mdi:newspaper-variant-outline" width={16} sx={{ color: '#3b82f6' }} />
         <Typography
           sx={{
-            color: 'text.secondary',
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
+            fontFamily: FONT_STACK_DISPLAY,
+            fontWeight: 650,
+            fontSize: '0.9375rem',
+            letterSpacing: '-0.015em',
+            color: 'text.primary',
           }}
         >
-          News Sentiment
+          News sentiment
         </Typography>
       </Stack>
       <Divider />
@@ -82,21 +74,14 @@ export default function NewsSentimentCard({ sentiment, isLoading }: Props) {
         </Stack>
       ) : !sentiment || sentiment.symbols.length === 0 ? (
         <Stack sx={{ alignItems: 'center', p: 3 }}>
-          <Iconify
-            icon="mdi:newspaper-variant-multiple-outline"
-            width={32}
-            sx={{ color: 'text.disabled', mb: 1 }}
-          />
+          <Iconify icon="mdi:newspaper-variant-multiple-outline" width={32} sx={{ color: 'text.disabled', mb: 1 }} />
           <Typography sx={{ color: 'text.disabled', fontSize: '0.82rem' }}>
             No recent news found for holdings.
           </Typography>
         </Stack>
       ) : (
         <Box>
-          <Stack
-            direction="row"
-            sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, py: 1.5 }}
-          >
+          <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, py: 1.5 }}>
             <Typography sx={{ fontSize: '0.78rem', color: 'text.secondary', fontWeight: 500 }}>
               Overall Portfolio Sentiment
             </Typography>

@@ -19,7 +19,7 @@ import apis from "@/api";
 import type { PerformancePoint } from "@/api/dashboard";
 import type { Range } from "@/api/live";
 import { useThemeMode } from "@/components/ThemeRegistry/ThemeModeContext";
-import { SERIES, TEXT } from "@/components/ThemeRegistry/tokens";
+import { FONT_STACK_DISPLAY, SERIES, TEXT } from "@/components/ThemeRegistry/tokens";
 import { fnCurrency } from "@/utils/formatNumber";
 
 const ReactApexChart = React.lazy(() => import("react-apexcharts"));
@@ -252,14 +252,14 @@ export default function PortfolioPerformanceChart({
         <Stack>
           <Typography
             sx={{
-              fontWeight: 700,
-              fontSize: "0.72rem",
-              color: "text.secondary",
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
+              fontFamily: FONT_STACK_DISPLAY,
+              fontWeight: 650,
+              fontSize: "0.9375rem",
+              letterSpacing: "-0.015em",
+              color: "text.primary",
             }}
           >
-            Portfolio Performance
+            Performance against the market
           </Typography>
           {!isLoading && !isEmpty && portfolioReturn !== undefined && (
             <Typography sx={{ fontSize: "0.75rem", color: "text.secondary" }}>

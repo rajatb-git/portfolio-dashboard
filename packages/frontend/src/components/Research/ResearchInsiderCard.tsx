@@ -1,17 +1,7 @@
-import {
-  Box,
-  Card,
-  Chip,
-  Divider,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material';
+import { Box, Chip, Skeleton, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import moment from 'moment';
+
+import Panel from '@/components/ui/Panel';
 
 type Props = {
   transactions: any[];
@@ -45,21 +35,7 @@ export default function ResearchInsiderCard({ transactions, isLoading }: Props) 
   const rows = (transactions ?? []).slice(0, 10);
 
   return (
-    <Card variant="outlined">
-      <Typography
-        sx={{
-          p: '10px 16px',
-          color: 'text.secondary',
-          fontWeight: 700,
-          fontSize: '0.72rem',
-          letterSpacing: '0.06em',
-          textTransform: 'uppercase',
-        }}
-      >
-        Insider Transactions
-      </Typography>
-      <Divider />
-
+    <Panel title="Insider trades" icon="tabler:user-dollar" subtitle="Form 4 filings by officers and directors" flush>
       {isLoading ? (
         <Skeleton variant="rectangular" height={120} sx={{ m: 2, borderRadius: 1 }} />
       ) : rows.length === 0 ? (
@@ -77,8 +53,6 @@ export default function ResearchInsiderCard({ transactions, isLoading }: Props) 
                     sx={{
                       fontSize: '0.68rem',
                       color: 'text.disabled',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.05em',
                       borderBottom: '1px solid',
                       borderColor: 'divider',
                     }}
@@ -171,6 +145,6 @@ export default function ResearchInsiderCard({ transactions, isLoading }: Props) 
           </Table>
         </Box>
       )}
-    </Card>
+    </Panel>
   );
 }

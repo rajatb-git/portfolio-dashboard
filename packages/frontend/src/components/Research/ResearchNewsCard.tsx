@@ -1,5 +1,13 @@
-import { Box, Card, Divider, Link, List, ListItemButton, ListItemText, Skeleton, Typography } from '@mui/material';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Skeleton from '@mui/material/Skeleton';
+import Typography from '@mui/material/Typography';
 import moment from 'moment';
+import * as React from 'react';
+
+import { Iconify } from '@/components/Iconify';
+import { FONT_SIZE, FONT_STACK_DISPLAY, MOTION, RADIUS } from '@/components/ThemeRegistry/tokens';
+import Panel from '@/components/ui/Panel';
 import type { IMarketNews } from '@/models/MarketNews';
 
 type Props = {
@@ -7,97 +15,174 @@ type Props = {
   isNewsLoading: boolean;
 };
 
+const PAGE = 7;
+
+const when = (unix: number) => {
+  const m = moment.unix(unix);
+  return moment().diff(m, 'hours') < 24 ? m.fromNow() : m.format('MMM D');
+};
+
+/** The newest story leads; the rest follow as a scannable list of headlines. */
 export default function ResearchNewsCard({ news, isNewsLoading }: Props) {
+  const [shown, setShown] = React.useState(PAGE);
+  const [lead, ...rest] = news ?? [];
+
   return (
-    <Card
-      variant="outlined"
-      sx={{
-        width: '100%',
-        maxHeight: 640,
-        display: 'flex',
-        flexDirection: 'column',
-      }}
+    <Panel
+      title="News"
+      icon="tabler:news"
+      subtitle={news?.length ? `${news.length} stories this week` : undefined}
+      flush
     >
-      <Typography
-        variant="body1"
-        sx={{
-          p: '8px 16px',
-          color: 'text.secondary',
-          fontWeight: 700,
-          fontSize: '0.75rem',
-          letterSpacing: '0.06em',
-          textTransform: 'uppercase',
-        }}
-      >
-        News
-      </Typography>
+      {isNewsLoading ? (
+        <Box sx={{ p: 2, display: 'grid', gap: 1.5 }}>
+          <Skeleton variant="rounded" height={120} />
+          <Skeleton variant="rounded" height={56} />
+          <Skeleton variant="rounded" height={56} />
+        </Box>
+      ) : !lead ? (
+        <Typography sx={{ p: 2, fontSize: FONT_SIZE.sm, color: 'text.secondary' }}>No news this week.</Typography>
+      ) : (
+        <>
+          <Box
+            component="a"
+            href={lead.url}
+            target="_blank"
+            rel="noreferrer"
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: lead.image ? 'minmax(0, 1fr) 200px' : '1fr' },
+              gap: 2,
+              p: 2,
+              color: 'inherit',
+              textDecoration: 'none',
+              borderBottom: '1px solid',
+              borderColor: 'divider',
+              transition: `background-color ${MOTION.fast} ${MOTION.easing}`,
+              '&:hover': { bgcolor: 'action.hover', '& .lead-title': { textDecoration: 'underline' } },
+            }}
+          >
+            <Box sx={{ minWidth: 0 }}>
+              <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.secondary', mb: 0.75 }}>
+                {lead.source}, {when(lead.datetime)}
+              </Typography>
+              <Typography
+                className="lead-title"
+                sx={{
+                  fontFamily: FONT_STACK_DISPLAY,
+                  fontSize: { xs: '1.125rem', sm: '1.3125rem' },
+                  fontWeight: 650,
+                  letterSpacing: '-0.02em',
+                  lineHeight: 1.25,
+                  mb: 1,
+                  textDecorationThickness: '1px',
+                  textUnderlineOffset: '3px',
+                }}
+              >
+                {lead.headline}
+              </Typography>
+              {lead.summary && (
+                <Typography
+                  sx={{
+                    fontSize: FONT_SIZE.sm,
+                    color: 'text.secondary',
+                    lineHeight: 1.55,
+                    maxWidth: '68ch',
+                    display: '-webkit-box',
+                    WebkitLineClamp: 3,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {lead.summary}
+                </Typography>
+              )}
+            </Box>
+            {lead.image && (
+              <Box
+                component="img"
+                src={lead.image}
+                alt=""
+                loading="lazy"
+                onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+                sx={{
+                  width: '100%',
+                  height: { xs: 160, sm: 130 },
+                  objectFit: 'cover',
+                  borderRadius: `${RADIUS.lg}px`,
+                  border: '1px solid',
+                  borderColor: 'divider',
+                }}
+              />
+            )}
+          </Box>
 
-      <Divider />
-
-      {!isNewsLoading ? (
-        news && (
-          <List sx={{ pt: 0, overflow: 'auto', flexGrow: 1, minHeight: 0 }}>
-            {news.map((x) => (
-              <Box key={x.id}>
-                <ListItemButton
+          <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+            {rest.slice(0, shown).map((x) => (
+              <Box component="li" key={x.id}>
+                <Box
+                  component="a"
                   href={x.url}
-                  component={Link}
                   target="_blank"
                   rel="noreferrer"
                   sx={{
-                    flexDirection: 'column',
-                    alignItems: 'flex-start',
-                    py: 1.5,
+                    display: 'flex',
+                    gap: 1.5,
+                    alignItems: 'baseline',
                     px: 2,
-                    '&:hover': { bgcolor: 'action.hover' },
+                    py: 1.25,
+                    color: 'inherit',
+                    textDecoration: 'none',
+                    borderBottom: '1px solid',
+                    borderColor: 'divider',
+                    transition: `background-color ${MOTION.fast} ${MOTION.easing}`,
+                    '& .news-arrow': {
+                      opacity: 0,
+                      transition: `opacity ${MOTION.fast}, transform ${MOTION.normal} ${MOTION.spring}`,
+                    },
+                    '&:hover': {
+                      bgcolor: 'action.hover',
+                      '& .news-arrow': { opacity: 1, transform: 'translate(2px, -2px)' },
+                    },
                   }}
                 >
-                  <ListItemText
-                    primary={x.headline}
-                    secondary={x.summary}
-                    sx={{ alignSelf: 'flex-start', m: 0, mb: 0.75 }}
-                    slotProps={{
-                      primary: {
-                        sx: {
-                          fontSize: '0.875rem',
-                          fontWeight: 600,
-                          lineHeight: 1.4,
-                          color: 'text.primary',
-                        },
-                      },
-                      secondary: {
-                        sx: {
-                          fontSize: '0.78rem',
-                          lineHeight: 1.4,
-                          color: 'text.secondary',
-                          mt: 0.5,
-                          display: '-webkit-box',
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: 'vertical',
-                          overflow: 'hidden',
-                        },
-                      },
-                    }}
-                  />
-
-                  <Box sx={{ display: 'flex', width: '100%', mt: 0.25 }}>
-                    <Typography variant="caption" sx={{ color: 'text.disabled', fontWeight: 500 }}>
+                  <Typography
+                    sx={{ flexShrink: 0, width: 72, fontSize: FONT_SIZE.xs, color: 'text.disabled' }}
+                    title={moment.unix(x.datetime).format('MMM D, h:mm a')}
+                  >
+                    {when(x.datetime)}
+                  </Typography>
+                  <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                    <Typography sx={{ fontSize: FONT_SIZE.sm, fontWeight: 550, lineHeight: 1.4 }}>
+                      {x.headline}
+                    </Typography>
+                    <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.secondary', mt: 0.25 }}>
                       {x.source}
                     </Typography>
-                    <Box sx={{ flexGrow: 1 }} />
-                    <Typography variant="caption" sx={{ color: 'text.disabled' }}>
-                      {moment.unix(x.datetime).format('MMM D, h:mm a')}
-                    </Typography>
                   </Box>
-                </ListItemButton>
-                <Divider sx={{ opacity: 0.5 }} />
+                  <Iconify
+                    className="news-arrow"
+                    icon="tabler:arrow-up-right"
+                    width={15}
+                    aria-hidden
+                    sx={{ flexShrink: 0 }}
+                  />
+                </Box>
               </Box>
             ))}
-          </List>
-        )
-      ) : (
-        <Skeleton variant="rectangular" height={200} sx={{ m: 2, borderRadius: 1 }} />
+          </Box>
+
+          {rest.length > shown && (
+            <Box sx={{ p: 1, textAlign: 'center' }}>
+              <Button size="small" onClick={() => setShown((n) => n + PAGE)}>
+                Show {Math.min(PAGE, rest.length - shown)} more
+              </Button>
+            </Box>
+          )}
+        </>
       )}
-    </Card>
+    </Panel>
   );
 }

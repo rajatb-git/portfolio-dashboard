@@ -1,3 +1,4 @@
+import { FONT_SIZE } from '@/components/ThemeRegistry/tokens';
 import {
   Box,
   Card,
@@ -42,10 +43,8 @@ function Term({ label, value }: { label: string; value?: string }) {
     <Box sx={{ textAlign: 'center', px: 1.5 }}>
       <Typography
         sx={{
-          fontSize: '0.65rem',
+          fontSize: FONT_SIZE.xs,
           color: 'text.disabled',
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em',
           mb: 0.25,
         }}
       >

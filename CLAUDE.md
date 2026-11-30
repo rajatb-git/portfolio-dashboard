@@ -144,7 +144,7 @@ Use `react-toastify`'s `toast.error(...)` for failures and `toast.success(...)` 
 
 ### Branding
 
-- Sidebar logo and favicon share the same design: rounded square with `linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)`, white trend-line SVG on top. If you change one, update the other. Source SVG in `Drawer.tsx::LogoIcon` and `public/favicon.svg`.
+- Nav rail logo and favicon share the same design: rounded square with `linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)`, white trend-line SVG on top. If you change one, update the other. Source SVG in `Nav/BrandMark.tsx` and `public/favicon.svg`.
 
 ## Gotchas
 

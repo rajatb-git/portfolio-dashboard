@@ -5,8 +5,13 @@ Two views of the same positions: **Dashboard** is the complete picture,
 
 ## Dashboard
 
-The default landing page. One row per holding, across every account, enriched
-in real time.
+The default landing page. It opens with the portfolio's value, today's change
+and the change over the chart's range, above a chart of the value over the last
+1, 3, 6 or 12 months or all recorded history. Hovering the chart shows the value
+on that day. Under it sit total gain, invested, cash, the number of holdings,
+and an allocation bar showing each holding's share of the portfolio.
+
+Below that is one row per holding, across every account, enriched in real time.
 
 | Column group | What it shows |
 |---|---|
@@ -28,7 +33,7 @@ cash balance in one step.
 
 ::: tip Press ⌘K / Ctrl-K
 The command palette jumps to any page or looks up a ticker without touching the
-sidebar.
+navigation.
 :::
 
 ### How a row is built
@@ -48,10 +53,14 @@ last close — instead of quietly showing a stale number.
 
 It covers:
 
-- **Market Movement** — how the broad market is doing right now
-- **Your Top Gainers / Top Losers** — your positions, ranked by the session's move
-- **Market Top Gainers / Top Losers** — the same for the market as a whole,
-  refreshable independently
+- **The day at the top** — your portfolio's dollar and percent change for the
+  session, next to the S&P 500, Nasdaq 100 and Dow
+- **Your brief** — what fired, what reports soon and what pays out
+- **How your holdings moved** — every position as a bar from a centre line,
+  gains to the right and losses to the left, biggest first; click one to research it
+- **Across the market** — the market's biggest gainers and losers, refreshable
+  independently
+- **Market news**
 
 The dashboard also exposes a **daily recap** and a **brief** endpoint
 (`/dashboard/daily-recap`, `/dashboard/brief`) — the same summaries the

@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography';
 import { Iconify } from '@/components/Iconify';
 import Label from '@/components/Label';
 import { TableCell } from '@/components/Table/TableCell';
+import { FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import { fnCurrency } from '@/utils/formatNumber';
 
 import type { Total } from './dashTableUtils';
@@ -35,13 +36,17 @@ export default function DashTableAccountHeader({ total, colSpan, stickyTop }: Pr
               : `linear-gradient(90deg, ${alpha(theme.palette.primary.main, 0.3)} 0%, ${alpha(theme.palette.primary.main, 0.08)} 100%)`,
         })}
       >
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+        <Stack
+          direction="row"
+          spacing={1.5}
+          sx={{ alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
+        >
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
             <Iconify icon="mdi:folder-account-outline" width={18} sx={{ color: 'primary.main', flexShrink: 0 }} />
             <Typography
               noWrap
               variant="subtitle2"
-              sx={{ fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'primary.main' }}
+              sx={{ fontFamily: FONT_STACK_DISPLAY, fontWeight: 700, fontSize: '0.9375rem', letterSpacing: '-0.015em' }}
             >
               {total.accountName ?? total.accountId}
             </Typography>

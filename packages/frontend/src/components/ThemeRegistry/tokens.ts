@@ -23,25 +23,27 @@ export const SURFACE = {
     // A terminal-black canvas with panels that sit visibly *above* it. The
     // canvas→paper step is deliberately large (~13 RGB points): a 5-point step
     // reads as one flat sheet no matter how many borders are drawn on it.
-    canvas: '#07080b',
-    sunken: '#0a0b0f',
-    paper: '#14171d',
-    raised: '#1c2029',
-    overlay: '#14171de6',
+    // Ink, not charcoal: every plane carries a little of the brand blue so the
+    // gradient mark and the panels read as one family.
+    canvas: '#06080f',
+    sunken: '#0a0d17',
+    paper: '#11141f',
+    raised: '#191d2b',
+    overlay: '#11141fe6',
     hover: 'rgba(255,255,255,0.055)',
     selected: 'rgba(59,130,246,0.16)',
-    border: 'rgba(255,255,255,0.07)',
-    borderStrong: 'rgba(255,255,255,0.16)',
+    border: 'rgba(148,163,214,0.10)',
+    borderStrong: 'rgba(148,163,214,0.22)',
     /** Top-edge catch-light. On near-black, this sells elevation where a
      *  drop shadow has almost nothing to darken. */
-    highlight: 'inset 0 1px 0 rgba(255,255,255,0.05)',
+    highlight: 'inset 0 1px 0 rgba(255,255,255,0.06)',
     /** Hairline rule for terminal-style data regions that carry no card. */
     rule: 'rgba(255,255,255,0.06)',
   },
   light: {
     // Never pure white — a full-white canvas under dense tabular data is
     // fatiguing and flattens the card/canvas separation.
-    canvas: '#eceff5',
+    canvas: '#eef1f8',
     // In light mode "elevated" means lighter, so the sidebar/top-bar plane sits
     // above the canvas rather than below it. At #e3e8f0 the brand blue landed
     // at 2.99:1 on this surface — a hair under the 3:1 UI-component floor.
@@ -225,6 +227,7 @@ export const SERIES = [
 // in a holdings table are a real legibility bug.
 
 export const FONT_STACK = [
+  '"Geist Variable"',
   '-apple-system',
   'BlinkMacSystemFont',
   '"Segoe UI"',
@@ -236,7 +239,19 @@ export const FONT_STACK = [
   'sans-serif',
 ].join(', ');
 
+/** Headings, the page's anchor figures and the brand. Bricolage's optical
+ *  sizing keeps it compact at 14px and characterful at 64px. */
+export const FONT_STACK_DISPLAY = [
+  '"Bricolage Grotesque Variable"',
+  '"Geist Variable"',
+  '-apple-system',
+  'BlinkMacSystemFont',
+  '"Segoe UI"',
+  'sans-serif',
+].join(', ');
+
 export const FONT_STACK_MONO = [
+  '"Geist Mono Variable"',
   'ui-monospace',
   'SFMono-Regular',
   '"SF Mono"',
@@ -292,6 +307,9 @@ export const MOTION = {
   slow: '320ms',
   easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
   easeOut: 'cubic-bezier(0.16, 1, 0.3, 1)',
+  /** A slight overshoot for things that physically move to a new place —
+   *  the nav indicator, segmented controls. Not for fades. */
+  spring: 'cubic-bezier(0.34, 1.36, 0.64, 1)',
 } as const;
 
 export const FOCUS_RING = (color: string) => ({
@@ -315,4 +333,11 @@ export const SHADOW = {
 } as const;
 
 /** Height of the fixed application top bar, in px. */
-export const TOPBAR_HEIGHT = 52;
+export const TOPBAR_HEIGHT = 60;
+
+/** Desktop nav rail: floats inside the viewport with this gap on each side. */
+export const RAIL_GAP = 12;
+export const RAIL_WIDTH = 84;
+export const RAIL_EXPANDED_WIDTH = 252;
+/** Height of the mobile bottom tab bar, before the safe-area inset. */
+export const TABBAR_HEIGHT = 64;

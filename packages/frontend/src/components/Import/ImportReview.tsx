@@ -1,3 +1,4 @@
+import { FONT_SIZE } from '@/components/ThemeRegistry/tokens';
 import {
   Alert,
   Box,
@@ -63,11 +64,7 @@ const qtyText = (n?: number) => (n === undefined ? '' : n.toLocaleString('en-US'
 function Figure({ label, value, tone }: { label: string; value: React.ReactNode; tone?: string }) {
   return (
     <Box sx={{ minWidth: 110 }}>
-      <Typography
-        sx={{ fontSize: '0.7rem', color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.04em' }}
-      >
-        {label}
-      </Typography>
+      <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.secondary' }}>{label}</Typography>
       <Typography sx={{ fontSize: '1.05rem', fontWeight: 700, color: tone ?? 'text.primary' }}>{value}</Typography>
     </Box>
   );

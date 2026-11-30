@@ -20,6 +20,7 @@ import moment from 'moment';
 import * as React from 'react';
 
 import type { SymbolPosition } from '@/api/holdings';
+import { FONT_SIZE, FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import { Iconify } from '@/components/Iconify';
 import type { MockTradeInitial } from '@/components/Tax/MockTradeDialog';
 import TaxLotsEditDialog from '@/components/Tax/TaxLotsEditDialog';
@@ -40,10 +41,8 @@ const gainColor = (v: number) => (v >= 0 ? 'var(--pd-up)' : 'var(--pd-down)');
 const signed = (v: number) => `${v >= 0 ? '+' : ''}${fnCurrency(v)}`;
 
 const headCell = {
-  fontSize: '0.68rem',
-  color: 'text.disabled',
-  textTransform: 'uppercase',
-  letterSpacing: '0.05em',
+  fontSize: '0.75rem',
+  color: 'text.secondary',
   borderBottom: '1px solid',
   borderColor: 'divider',
   whiteSpace: 'nowrap',
@@ -62,10 +61,8 @@ function Summary({ label, value, color, hint }: { label: string; value: string; 
     <Box>
       <Typography
         sx={{
-          fontSize: '0.68rem',
+          fontSize: FONT_SIZE.xs,
           color: 'text.disabled',
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em',
           mb: 0.25,
         }}
       >
@@ -119,15 +116,15 @@ export default function ResearchPositionDetailsCard({
       <Stack direction="row" sx={{ alignItems: 'center', p: '6px 8px 6px 16px', minHeight: 40 }}>
         <Typography
           sx={{
-            color: 'text.secondary',
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
+            fontFamily: FONT_STACK_DISPLAY,
+            fontWeight: 650,
+            fontSize: '0.9375rem',
+            letterSpacing: '-0.015em',
+            color: 'text.primary',
             flexGrow: 1,
           }}
         >
-          Position Details & Tax Lots
+          Your position and tax lots
         </Typography>
         <Button
           size="small"

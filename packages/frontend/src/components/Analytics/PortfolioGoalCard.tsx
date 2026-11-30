@@ -1,3 +1,4 @@
+import { FONT_SIZE, FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import {
   Box,
   Button,
@@ -24,7 +25,7 @@ const EMPTY: GoalConfig = { label: 'Portfolio Goal', targetValue: 0, targetDate:
 function Metric({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
     <Box>
-      <Typography sx={{ fontSize: '0.62rem', color: 'text.disabled', textTransform: 'uppercase' }}>{label}</Typography>
+      <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.disabled' }}>{label}</Typography>
       <Typography sx={{ fontSize: '0.95rem', fontWeight: 700, color: color ?? 'text.primary' }}>{value}</Typography>
     </Box>
   );
@@ -94,14 +95,14 @@ export default function PortfolioGoalCard() {
         <Iconify icon="mdi:target" width={16} sx={{ color: 'primary.main' }} />
         <Typography
           sx={{
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            color: 'text.secondary',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
+            fontFamily: FONT_STACK_DISPLAY,
+            fontWeight: 650,
+            fontSize: '0.9375rem',
+            letterSpacing: '-0.015em',
+            color: 'text.primary',
           }}
         >
-          Goal Tracker
+          Goal
         </Typography>
         <Box sx={{ flexGrow: 1 }} />
         {isDirty && (
@@ -178,7 +179,7 @@ export default function PortfolioGoalCard() {
               <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between', mb: 0.5 }}>
                 <Typography sx={{ fontSize: '0.9rem', fontWeight: 700 }}>{progress.label}</Typography>
                 <Typography sx={{ fontSize: '0.9rem', fontWeight: 700, color: 'primary.main' }}>
-                  {progress.progressPercent}%
+                  {progress.progressPercent.toFixed(1)}%
                 </Typography>
               </Stack>
               <LinearProgress

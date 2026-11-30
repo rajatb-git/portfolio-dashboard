@@ -24,9 +24,9 @@ The dark ramp is navy-black rather than neutral grey: it reads as "financial" an
 
 | Token | Light | Dark |
 |---|---|---|
-| `background.default` (canvas) | `#f1f4f9` | `#05080f` |
-| `background.paper` | `#ffffff` | `#0b111d` |
-| `background.neutral` (sunken) | `#e8edf5` | `#080c15` |
+| `background.default` (canvas) | `#eef1f8` | `#06080f` |
+| `background.paper` | `#ffffff` | `#11141f` |
+| `background.neutral` (sunken) | `#f5f7fa` | `#0a0d17` |
 | `text.primary` | `#0f1b2d` | `#e8eef7` |
 | `text.secondary` | `#4a5a70` | `#93a3b8` |
 | `text.disabled` | `#7d8b9e` | `#5a6b82` |
@@ -78,21 +78,30 @@ Reach them three ways:
 
 ## Typography
 
-A system font stack — professional, zero network cost, available offline for the PWA. The typeface matters less here than **tabular numerals**: misaligned digits in a holdings table are a real legibility bug. `font-feature-settings: 'tnum'` is set on `body`, and anything carrying a figure should also take `data-numeric=""`, which forces `tabular-nums lining-nums`.
+Three self-hosted variable faces, bundled through `@fontsource-variable/*` so they work offline in the PWA:
 
-Headings stay small on purpose. On a dashboard the data is the headline; a page title competing with a portfolio total is a hierarchy bug.
+| Face | Token | Role |
+|---|---|---|
+| Geist | `FONT_STACK` | UI text, body, and headline figures (with `tabular-nums`) |
+| Bricolage Grotesque | `FONT_STACK_DISPLAY` | Headings (`h1`–`h6`, `PageHeader`, panel and dialog titles), the brand, a research ticker. Also via `data-display=""` |
+| Geist Mono | `FONT_STACK_MONO` | Figures in tables and lists, through `data-numeric=""` |
 
-| Role | Token | Size | Weight |
-|---|---|---|---|
-| Hero figure (portfolio total) | `FONT_SIZE.hero` | 36px | 700 |
-| Display figure (stat tile, price) | `FONT_SIZE.display` | 28px | 700 |
-| Page title (`h1`) | `FONT_SIZE.xl` | 18px | 680 |
-| Card title | `FONT_SIZE.lg` / `md` | 16 / 14px | 650 |
-| Body, table cell | `FONT_SIZE.sm` | 13px | 450–600 |
-| Caption, metadata | `FONT_SIZE.xs` | 12px | 450 |
-| Uppercase eyebrow, chip | `FONT_SIZE.micro` | 11px | 700, `0.07em` |
+Tabular numerals matter more than any typeface choice: misaligned digits in a holdings table are a real legibility bug. `font-feature-settings: 'tnum'` is set on `body`, and anything carrying a figure should take `data-numeric=""`.
 
-11px is the floor, and only for uppercase labels with letter-spacing. Never put prose below 12px.
+Page titles are set large in the display face; a page's anchor figure (portfolio total, a quote) is the only thing allowed to be louder. Card titles are sentence case, never uppercase.
+
+| Role | Size | Weight |
+|---|---|---|
+| Research ticker | 44–68px | 800 |
+| Hero figure (portfolio total, quote) | 36–48px | 600–700 |
+| Page title (`h1`, `PageHeader`) | 26–32px | 700 |
+| Panel title | 15px | 650 |
+| Body, table cell | `FONT_SIZE.sm` 13px | 450–600 |
+| Caption, metadata | `FONT_SIZE.xs` 12px | 450 |
+
+12px is the floor for anything a user reads. Labels, table headers and section names are sentence case and quiet (`FONT_SIZE.xs`/`sm`, `text.secondary`), never tracked-out uppercase.
+
+A page leads with its subject in a hero card where it has one: the portfolio's value and history (Dashboard, `Dashboard/PortfolioHero`), the day's P&L (Today), the risk scorecard (Analytics), the ticker masthead (Research). Charts that only need a line use `ui/AreaTrend`, which draws in once and follows the pointer with a crosshair.
 
 ## Spacing, shape, elevation
 
@@ -112,9 +121,16 @@ Elevation is deliberately flat. Surfaces separate by **border and background**, 
 
 ## Motion
 
-`MOTION` tokens: `instant 80ms · fast 140ms · normal 200ms · slow 320ms`, easing `cubic-bezier(0.4, 0, 0.2, 1)`.
+`MOTION` tokens: `instant 80ms · fast 140ms · normal 200ms · slow 320ms`, easing `cubic-bezier(0.4, 0, 0.2, 1)`, `easeOut` for entrances, and `spring` (a slight overshoot) for things that physically move to a new place.
 
-Nothing in a financial dashboard should feel like it is performing for the user. Hovers and colour shifts are `fast`; layout changes are `normal`. There are no entrance animations.
+Motion is spent in a few deliberate places, not sprinkled:
+
+- **The nav indicator** is one element that slides between destinations on `spring` (`useSlidingIndicator` in `Nav/navModel.ts`). The phone tab bar and segmented controls use the same idea. This is the app's signature motion.
+- **Page entrance**: on a route change `PageTransition` (`App.tsx`) fades the page in and rises its top-level sections in sequence. It is the only unprompted motion besides the research price line; do not add per-card entrance animations.
+- **Changing figures** count to their new value with `ui/AnimatedNumber`; with `flash`, a live value tints green/red for a moment when it moves.
+- **Data that loads** may grow into place (a range needle, a consensus bar, EPS bars) — once, on mount.
+
+Hovers and colour shifts are `fast`. Keyframes (`pd-rise`, `pd-fade`, `pd-draw`, `pd-flash-up/down`, `pd-ping`, `pd-spin-in`) live in `MuiCssBaseline`.
 
 `prefers-reduced-motion: reduce` collapses every animation and transition to 0.01ms globally, via `MuiCssBaseline`. Do not re-introduce motion that bypasses it.
 

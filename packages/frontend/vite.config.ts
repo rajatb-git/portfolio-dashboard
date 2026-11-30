@@ -53,7 +53,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        // Only the Latin subsets: the app's copy is English, and the other subsets
+        // would add half a megabyte to every install for glyphs it never shows.
+        globPatterns: ['**/*.{js,css,html,svg,png}', '**/*latin-wght-normal*.woff2'],
         navigateFallback: 'index.html',
         runtimeCaching: [
           {

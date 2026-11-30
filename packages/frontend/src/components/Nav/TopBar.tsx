@@ -7,24 +7,25 @@ import Toolbar from '@mui/material/Toolbar';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import * as React from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import { Iconify } from '@/components/Iconify';
 import MarketStatusChip from '@/components/MarketStatusChip';
 import MockDataBadge from '@/components/MockDataBadge';
 import { SearchTickerModal } from '@/components/SearchTickerModal';
 import { useThemeMode } from '@/components/ThemeRegistry/ThemeModeContext';
-import { FONT_SIZE, MOTION, RADIUS, SURFACE, TOPBAR_HEIGHT } from '@/components/ThemeRegistry/tokens';
-import { NAV_CONFIG, NAV_SETTINGS_CONFIG } from '@/config';
+import {
+  FONT_SIZE,
+  FONT_STACK_DISPLAY,
+  MOTION,
+  RADIUS,
+  SURFACE,
+  TOPBAR_HEIGHT,
+} from '@/components/ThemeRegistry/tokens';
 import LocalStorageArray from '@/utils/localStorageArray';
 
-const ALL_NAV = [...NAV_CONFIG, NAV_SETTINGS_CONFIG];
-
-function useCurrentPageTitle() {
-  const { pathname } = useLocation();
-  const match = ALL_NAV.find((n) => pathname === n.href || pathname.startsWith(`${n.href}/`));
-  return match?.text ?? '';
-}
+import BrandMark from './BrandMark';
+import { useActiveNavItem } from './navModel';
 
 function ThemeToggle() {
   const { mode, resolvedMode, setMode } = useThemeMode();
@@ -42,7 +43,7 @@ function ThemeToggle() {
         aria-label={`Theme: ${labels[mode]}. Switch to ${labels[next]}.`}
         sx={{ color: 'text.secondary', width: 40, height: 40 }}
       >
-        <Iconify icon={icon} width={19} />
+        <Iconify key={icon} icon={icon} width={19} sx={{ animation: `pd-spin-in ${MOTION.slow} ${MOTION.spring}` }} />
       </IconButton>
     </Tooltip>
   );
@@ -50,14 +51,25 @@ function ThemeToggle() {
 
 type TopBarProps = {
   isMobile: boolean;
-  drawerWidth: number;
-  onOpenMobileDrawer: () => void;
+  /** Space the desktop nav rail occupies on the left. */
+  leftOffset: number;
 };
 
-export default function TopBar({ isMobile, drawerWidth, onOpenMobileDrawer }: TopBarProps) {
+export default function TopBar({ isMobile, leftOffset }: TopBarProps) {
   const theme = useTheme();
   const isLight = theme.palette.mode === 'light';
-  const pageTitle = useCurrentPageTitle();
+  const s = SURFACE[isLight ? 'light' : 'dark'];
+  const page = useActiveNavItem();
+  const { pathname, search } = useLocation();
+  const symbol = pathname === '/research' ? new URLSearchParams(search).get('searchText')?.toUpperCase() : null;
+
+  const [scrolled, setScrolled] = React.useState(false);
+  React.useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const [showSearch, setShowSearch] = React.useState(false);
   const [searchHistory, setSearchHistory] = React.useState<Array<string> | null>(
@@ -102,39 +114,64 @@ export default function TopBar({ isMobile, drawerWidth, onOpenMobileDrawer }: To
         position="fixed"
         elevation={0}
         sx={{
-          // Translucent + blur keeps the content edge visible as it scrolls
-          // under the bar, so the page reads as one continuous surface.
-          bgcolor: alpha(SURFACE[isLight ? 'light' : 'dark'].sunken, isLight ? 0.85 : 0.78),
-          backdropFilter: 'blur(14px)',
-          WebkitBackdropFilter: 'blur(14px)',
-          borderBottom: `1px solid ${theme.palette.divider}`,
+          // Clear until the page scrolls under it, then frosted — the bar only
+          // asserts itself once there is something to separate from.
+          bgcolor: scrolled ? alpha(s.canvas, isLight ? 0.8 : 0.72) : 'transparent',
+          backdropFilter: scrolled ? 'blur(16px) saturate(1.3)' : 'none',
+          WebkitBackdropFilter: scrolled ? 'blur(16px) saturate(1.3)' : 'none',
+          borderBottom: `1px solid ${scrolled ? s.border : 'transparent'}`,
           color: theme.palette.text.primary,
-          ml: isMobile ? 0 : `${drawerWidth}px`,
-          width: isMobile ? '100%' : `calc(100% - ${drawerWidth}px)`,
-          transition: `margin-left ${MOTION.normal} ${MOTION.easing}, width ${MOTION.normal} ${MOTION.easing}`,
+          left: isMobile ? 0 : leftOffset,
+          width: 'auto',
+          right: 0,
+          transition: `left ${MOTION.slow} ${MOTION.easeOut}, background-color ${MOTION.normal} ${MOTION.easing}, border-color ${MOTION.normal} ${MOTION.easing}`,
         }}
       >
-        <Toolbar sx={{ minHeight: `${TOPBAR_HEIGHT}px !important`, gap: 1, px: '12px !important' }}>
+        <Toolbar
+          sx={{
+            minHeight: `${TOPBAR_HEIGHT}px !important`,
+            gap: 1,
+            px: isMobile ? '12px !important' : '12px !important',
+            pr: isMobile ? '8px !important' : '20px !important',
+          }}
+        >
           {isMobile && (
-            <IconButton
-              onClick={onOpenMobileDrawer}
-              aria-label="Open navigation menu"
-              sx={{ color: 'text.secondary', width: 40, height: 40 }}
-            >
-              <Iconify icon="tabler:menu-2" width={21} />
-            </IconButton>
+            <Box component={Link} to="/dashboard" aria-label="Portfolio Dashboard home" sx={{ display: 'flex' }}>
+              <BrandMark size={30} />
+            </Box>
           )}
 
-          {/* On mobile the sidebar is hidden, so the bar carries the location.
-              On desktop the page's own H1 does that job and repeating it here
-              would just be noise. */}
-          {isMobile && pageTitle && (
-            <Typography
-              noWrap
-              sx={{ fontSize: FONT_SIZE.sm, fontWeight: 650, color: 'text.primary', letterSpacing: '-0.01em' }}
+          {/* The page's H1 names it; the bar carries where it sits in the app. */}
+          {/* On a phone the page's own heading names it until it scrolls away. */}
+          {page && (!isMobile || scrolled) && (
+            <Box
+              key={page.href + (symbol ?? '')}
+              sx={{
+                display: 'flex',
+                alignItems: 'baseline',
+                gap: 0.75,
+                minWidth: 0,
+                ml: isMobile ? 0.5 : 0.5,
+                animation: `pd-fade ${MOTION.slow} ${MOTION.easeOut}`,
+              }}
             >
-              {pageTitle}
-            </Typography>
+              {!isMobile && (
+                <Typography noWrap sx={{ fontSize: FONT_SIZE.sm, color: 'text.disabled' }}>
+                  {page.section} /
+                </Typography>
+              )}
+              <Typography
+                noWrap
+                sx={{
+                  fontFamily: FONT_STACK_DISPLAY,
+                  fontSize: isMobile ? '1rem' : FONT_SIZE.md,
+                  fontWeight: 650,
+                  letterSpacing: '-0.01em',
+                }}
+              >
+                {symbol ?? page.text}
+              </Typography>
+            </Box>
           )}
 
           <Box sx={{ flexGrow: 1 }} />
@@ -156,25 +193,27 @@ export default function TopBar({ isMobile, drawerWidth, onOpenMobileDrawer }: To
             <Button
               ref={searchTriggerRef}
               onClick={openSearch}
-              startIcon={<Iconify icon="tabler:search" width={16} sx={{ color: 'text.disabled' }} />}
+              startIcon={<Iconify icon="tabler:search" width={16} />}
               sx={{
-                minWidth: 210,
+                minWidth: { md: 220, lg: 300 },
                 justifyContent: 'flex-start',
                 gap: 0.5,
-                px: 1.25,
-                py: 0.625,
-                borderRadius: `${RADIUS.md}px`,
-                border: `1px solid ${theme.palette.divider}`,
-                bgcolor: isLight ? 'rgba(15,23,42,0.03)' : 'rgba(255,255,255,0.035)',
+                px: 1.5,
+                py: 0.75,
+                borderRadius: `${RADIUS.pill}px`,
+                border: `1px solid ${s.border}`,
+                bgcolor: alpha(s.paper, isLight ? 0.9 : 0.7),
+                boxShadow: s.highlight,
                 color: 'text.disabled',
                 fontWeight: 450,
                 '&:hover': {
-                  bgcolor: isLight ? 'rgba(15,23,42,0.055)' : 'rgba(255,255,255,0.06)',
-                  borderColor: 'text.disabled',
+                  bgcolor: alpha(s.raised, 0.9),
+                  borderColor: s.borderStrong,
+                  color: 'text.secondary',
                 },
               }}
             >
-              Search ticker
+              Search a ticker
               <Box sx={{ flexGrow: 1 }} />
               <Box
                 aria-hidden
@@ -182,10 +221,10 @@ export default function TopBar({ isMobile, drawerWidth, onOpenMobileDrawer }: To
                   display: 'flex',
                   alignItems: 'center',
                   gap: 0.25,
-                  px: 0.625,
+                  px: 0.75,
                   py: 0.125,
-                  borderRadius: `${RADIUS.xs}px`,
-                  border: `1px solid ${theme.palette.divider}`,
+                  borderRadius: `${RADIUS.pill}px`,
+                  border: `1px solid ${s.border}`,
                   fontSize: FONT_SIZE.micro,
                   opacity: 0.85,
                 }}

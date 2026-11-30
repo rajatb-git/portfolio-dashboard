@@ -1,3 +1,4 @@
+import { FONT_SIZE, FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import { Card, Chip, Divider, Grid, Skeleton, Stack, Typography } from '@mui/material';
 import moment from 'moment';
 
@@ -29,10 +30,8 @@ function MetricItem({ label, value, subtext, color }: MetricItemProps) {
     <Stack spacing={0.25}>
       <Typography
         sx={{
-          fontSize: '0.68rem',
+          fontSize: FONT_SIZE.xs,
           color: 'text.secondary',
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em',
         }}
       >
         {label}
@@ -69,15 +68,15 @@ export default function RiskMetricsCard({ metrics, isLoading }: Props) {
     <Card variant="outlined">
       <Typography
         sx={{
+          fontFamily: FONT_STACK_DISPLAY,
+          fontWeight: 650,
+          fontSize: '0.9375rem',
+          letterSpacing: '-0.015em',
+          color: 'text.primary',
           p: '10px 16px',
-          color: 'text.secondary',
-          fontWeight: 700,
-          fontSize: '0.72rem',
-          letterSpacing: '0.06em',
-          textTransform: 'uppercase',
         }}
       >
-        Risk Metrics
+        Risk
       </Typography>
       <Divider />
 
