@@ -63,7 +63,9 @@ export default function Delta({
 
   const label = (
     <>
-      {showIcon && <Iconify icon={tone.glyph} width={dim.icon} sx={{ flexShrink: 0 }} aria-hidden />}
+      {showIcon && (
+        <Iconify icon={tone.glyph} width={dim.icon} sx={{ flexShrink: 0, alignSelf: 'center' }} aria-hidden />
+      )}
       <Typography
         component="span"
         data-numeric=""
@@ -79,7 +81,10 @@ export default function Delta({
       component="span"
       sx={{
         display: 'inline-flex',
-        alignItems: 'center',
+        // Baseline, with the glyph centred on its own: an inline-flex box takes
+        // its baseline from the first item that aligns to one, so the figure
+        // lines up with text beside it instead of with the bottom of the icon.
+        alignItems: 'baseline',
         gap: dim.gap,
         color: tone.main,
         ...(variant === 'chip' && {
