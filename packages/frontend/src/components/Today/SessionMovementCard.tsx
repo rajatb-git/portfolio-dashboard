@@ -73,7 +73,7 @@ export default function SessionMovementCard({
 
   if (loading) {
     return (
-      <Panel eyebrow="Extended Hours" icon="mdi:clock-outline" flush dense sx={{ width: '100%' }}>
+      <Panel title="Extended hours" icon="mdi:clock-outline" flush dense sx={{ width: '100%' }}>
         <Stack spacing={1} sx={{ p: 2 }} aria-busy="true">
           <Skeleton variant="rounded" height={44} />
           <Skeleton variant="rounded" height={40} />
@@ -125,11 +125,9 @@ export default function SessionMovementCard({
         <Stack sx={{ alignItems: 'flex-end', flexShrink: 0 }}>
           <Typography
             sx={{
-              fontSize: FONT_SIZE.micro,
+              fontSize: FONT_SIZE.xs,
               color: 'text.disabled',
-              textTransform: 'uppercase',
-              letterSpacing: '0.06em',
-              fontWeight: 700,
+              fontWeight: 550,
             }}
           >
             Since close

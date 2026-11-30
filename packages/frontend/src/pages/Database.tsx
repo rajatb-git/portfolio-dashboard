@@ -433,10 +433,8 @@ function AccountsManager({
             <Box sx={{ textAlign: 'right', mr: 1 }}>
               <Typography
                 sx={{
-                  fontSize: '0.62rem',
+                  fontSize: FONT_SIZE.xs,
                   color: 'text.disabled',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
                 }}
               >
                 Total Cash

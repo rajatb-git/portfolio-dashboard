@@ -16,7 +16,7 @@ import {
 import moment from 'moment';
 
 import type { AgentInsight } from '@/api/live';
-import { FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
+import { FONT_SIZE, FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import { Iconify } from '@/components/Iconify';
 
 const SENTIMENT_CONFIG = {
@@ -82,11 +82,9 @@ function InsightSection({ title, icon, iconColor, items }: SectionProps) {
         <Iconify icon={icon} width={15} sx={{ color: iconColor }} />
         <Typography
           sx={{
-            fontSize: '0.68rem',
-            fontWeight: 700,
+            fontSize: FONT_SIZE.xs,
+            fontWeight: 550,
             color: 'text.secondary',
-            textTransform: 'uppercase',
-            letterSpacing: '0.05em',
           }}
         >
           {title}

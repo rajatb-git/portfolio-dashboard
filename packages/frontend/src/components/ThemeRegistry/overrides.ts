@@ -382,12 +382,10 @@ export function overrides(theme: Theme, density: Density = 'comfortable') {
     MuiTableCell: {
       styleOverrides: {
         head: {
-          color: theme.palette.text.disabled,
+          color: theme.palette.text.secondary,
           backgroundColor: isLight ? theme.palette.background.paper : s.sunken,
-          fontSize: FONT_SIZE.micro,
-          fontWeight: 700,
-          letterSpacing: '0.09em',
-          textTransform: 'uppercase',
+          fontSize: FONT_SIZE.xs,
+          fontWeight: 550,
           borderBottom: `1px solid ${s.borderStrong}`,
           whiteSpace: 'nowrap',
           padding: '9px 14px',
@@ -448,11 +446,9 @@ export function overrides(theme: Theme, density: Density = 'comfortable') {
         columnHeaders: { borderBottom: `1px solid ${s.border}` },
         columnHeader: {
           backgroundColor: isLight ? theme.palette.background.paper : s.sunken,
-          fontSize: FONT_SIZE.micro,
-          fontWeight: 700,
-          letterSpacing: '0.09em',
-          textTransform: 'uppercase',
-          color: theme.palette.text.disabled,
+          fontSize: FONT_SIZE.xs,
+          fontWeight: 550,
+          color: theme.palette.text.secondary,
           '&:focus, &:focus-within': { outline: 'none' },
         },
         row: {

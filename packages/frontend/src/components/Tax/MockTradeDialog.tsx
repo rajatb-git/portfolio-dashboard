@@ -1,3 +1,4 @@
+import { FONT_SIZE } from '@/components/ThemeRegistry/tokens';
 import * as React from 'react';
 
 import {
@@ -66,11 +67,7 @@ const signed = (v: number) => `${v >= 0 ? '+' : ''}${fnCurrency(v)}`;
 function Figure({ label, value, color, sub }: { label: string; value: string; color?: string; sub?: string }) {
   return (
     <Box>
-      <Typography
-        sx={{ fontSize: '0.65rem', color: 'text.disabled', textTransform: 'uppercase', letterSpacing: '0.04em' }}
-      >
-        {label}
-      </Typography>
+      <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.disabled' }}>{label}</Typography>
       <Typography data-numeric="" sx={{ fontSize: '1.05rem', fontWeight: 700, color: color ?? 'text.primary' }}>
         {value}
       </Typography>
@@ -83,11 +80,9 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <Typography
       sx={{
-        fontSize: '0.68rem',
-        fontWeight: 700,
+        fontSize: FONT_SIZE.xs,
+        fontWeight: 550,
         color: 'text.secondary',
-        letterSpacing: '0.06em',
-        textTransform: 'uppercase',
         mb: 0.75,
       }}
     >
@@ -97,9 +92,8 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 const headCell = {
-  fontSize: '0.66rem',
-  color: 'text.disabled',
-  textTransform: 'uppercase',
+  fontSize: '0.75rem',
+  color: 'text.secondary',
   whiteSpace: 'nowrap',
 } as const;
 const bodyCell = { fontSize: '0.78rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' } as const;

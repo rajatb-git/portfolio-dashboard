@@ -52,7 +52,7 @@ export default function AnimatedNumber({
       setFlashDir({ dir: value > from ? 'up' : 'down', key: Date.now() });
     }
 
-    if (prefersReducedMotion() || from === value) {
+    if (prefersReducedMotion() || from === value || duration <= 0) {
       setShown(value);
       return;
     }

@@ -35,11 +35,9 @@ function Group({
         <Iconify icon={icon} width={15} sx={{ color, flexShrink: 0 }} />
         <Typography
           sx={{
-            fontSize: FONT_SIZE.micro,
+            fontSize: FONT_SIZE.xs,
             color: 'text.disabled',
-            textTransform: 'uppercase',
-            letterSpacing: '0.06em',
-            fontWeight: 700,
+            fontWeight: 550,
           }}
         >
           {label}
@@ -119,12 +117,7 @@ export default function PortfolioBriefCard({ brief, loading, error }: Props) {
           )}
         </Group>
 
-        <Group
-          icon="tabler:bell-ringing"
-          color={theme.palette.primary.main}
-          label="Sent to you"
-          count={firedCount}
-        >
+        <Group icon="tabler:bell-ringing" color={theme.palette.primary.main} label="Sent to you" count={firedCount}>
           {fired.length === 0 ? (
             <Quiet text="Nothing sent in this window." />
           ) : (
@@ -161,7 +154,11 @@ export default function PortfolioBriefCard({ brief, loading, error }: Props) {
                 <Box key={`${entry.symbol}-${entry.date}`}>
                   <Typography sx={{ fontSize: '0.78rem', fontWeight: 700 }}>{entry.symbol}</Typography>
                   <Typography sx={{ fontSize: '0.68rem', color: 'text.secondary' }}>
-                    {entry.daysAway === 0 ? 'Today' : entry.daysAway === 1 ? 'Tomorrow' : moment(entry.date).format('ddd, MMM D')}
+                    {entry.daysAway === 0
+                      ? 'Today'
+                      : entry.daysAway === 1
+                        ? 'Tomorrow'
+                        : moment(entry.date).format('ddd, MMM D')}
                     {entry.hour === 'bmo' ? ' · pre-market' : entry.hour === 'amc' ? ' · after close' : ''}
                   </Typography>
                 </Box>

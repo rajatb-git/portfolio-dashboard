@@ -7,7 +7,7 @@ import { toast } from 'react-toastify';
 
 import apis from '@/api';
 import { HoldingAggregate } from '@/api/dashboard';
-import { SERIES } from '@/components/ThemeRegistry/tokens';
+import { FONT_STACK_DISPLAY, SERIES } from '@/components/ThemeRegistry/tokens';
 import { fnCurrency } from '@/utils/formatNumber';
 
 // Sector/category hues deliberately exclude green and red: those two
@@ -23,12 +23,12 @@ function AllocationDonut({ title, data, isLoading }: { title: string; data: Donu
     <Card variant="outlined" sx={{ height: '100%' }}>
       <Typography
         sx={{
+          fontFamily: FONT_STACK_DISPLAY,
+          fontWeight: 650,
+          fontSize: '0.9375rem',
+          letterSpacing: '-0.015em',
+          color: 'text.primary',
           p: '10px 16px',
-          color: 'text.secondary',
-          fontWeight: 700,
-          fontSize: '0.72rem',
-          letterSpacing: '0.06em',
-          textTransform: 'uppercase',
         }}
       >
         {title}

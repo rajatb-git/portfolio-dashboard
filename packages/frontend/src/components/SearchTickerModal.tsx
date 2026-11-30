@@ -1,3 +1,4 @@
+import { FONT_SIZE } from '@/components/ThemeRegistry/tokens';
 import {
   alpha,
   Box,
@@ -127,11 +128,9 @@ export function SearchTickerModal({ refreshSearchHistory, searchHistory, isOpen,
     <>
       <Typography
         sx={{
-          fontSize: '0.62rem',
-          fontWeight: 700,
+          fontSize: FONT_SIZE.xs,
+          fontWeight: 550,
           color: 'text.disabled',
-          textTransform: 'uppercase',
-          letterSpacing: '0.06em',
           px: 1,
           pt: 1,
           pb: 0.5,

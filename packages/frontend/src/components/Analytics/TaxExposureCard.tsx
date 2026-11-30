@@ -1,3 +1,4 @@
+import { FONT_SIZE, FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import {
   Box,
   Card,
@@ -46,7 +47,7 @@ function Figure({
 }) {
   const content = (
     <Box>
-      <Typography sx={{ fontSize: '0.65rem', color: 'text.disabled', textTransform: 'uppercase' }}>{label}</Typography>
+      <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.disabled' }}>{label}</Typography>
       <Typography sx={{ fontSize: '1.1rem', fontWeight: 700, color: color ?? 'text.primary' }}>{value}</Typography>
       {sub && <Typography sx={{ fontSize: '0.7rem', color: 'text.secondary' }}>{sub}</Typography>}
     </Box>
@@ -87,14 +88,14 @@ export default function TaxExposureCard({ reloadKey }: Props) {
         <Iconify icon="tabler:receipt-tax" width={16} sx={{ color: 'primary.main' }} />
         <Typography
           sx={{
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            color: 'text.secondary',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
+            fontFamily: FONT_STACK_DISPLAY,
+            fontWeight: 650,
+            fontSize: '0.9375rem',
+            letterSpacing: '-0.015em',
+            color: 'text.primary',
           }}
         >
-          Tax Exposure
+          Tax exposure
         </Typography>
       </Stack>
       <Divider />

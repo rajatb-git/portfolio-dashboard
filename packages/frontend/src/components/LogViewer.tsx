@@ -1,46 +1,13 @@
-'use client';
-
-import { Box } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { Box, Card, Typography } from '@mui/material';
+import moment from 'moment';
 import * as React from 'react';
 
-const LogLine = ({ splitLine }: any) => {
-  const theme = useTheme();
-  const [, timestamp, level, label, message, rest] = splitLine;
+import { FONT_SIZE, FONT_STACK_MONO, RADIUS } from '@/components/ThemeRegistry/tokens';
 
-  const timestampStyling = { color: theme.palette.success.main };
-  const labelStyling = { color: theme.palette.text.secondary };
-  const messageStyling = { color: theme.palette.warning.main };
-
-  let levelStyling: any;
-  if (level.toLowerCase() === 'error') {
-    levelStyling = { color: theme.palette.error.main };
-  } else if (level.toLowerCase() === 'warn') {
-    levelStyling = { color: theme.palette.warning.main };
-  } else {
-    levelStyling = { color: theme.palette.info.main };
-  }
-
-  return (
-    <>
-      <Box component="span" sx={timestampStyling}>
-        {timestamp}
-        {'  '}
-      </Box>
-      <Box component="span" sx={levelStyling}>
-        {level}
-        {'  '}
-      </Box>
-      <Box component="span" sx={labelStyling}>
-        {label}
-        {'  '}
-      </Box>
-      <Box component="span" sx={messageStyling}>
-        ({message})
-      </Box>
-      : {rest}
-    </>
-  );
+const LEVEL_TONE: Record<string, { color: string; bg: string }> = {
+  error: { color: 'var(--pd-down)', bg: 'var(--pd-down-bg)' },
+  warn: { color: 'var(--pd-warn)', bg: 'var(--pd-warn-bg)' },
+  info: { color: 'text.secondary', bg: 'action.hover' },
 };
 
 export type LogLevelFilter = 'all' | 'error' | 'warn' | 'info';
@@ -51,59 +18,196 @@ type ViewerProps = { data: string; level: LogLevelFilter; query: string };
 const LINE_RE = /^(\S+)\s+(\w+)\s+\[(.*?)\]\s+\((.*)\):\s?(.*)$/;
 
 export const LogsViewer = ({ data, level, query }: ViewerProps) => {
-  const theme = useTheme();
-  const isLight = theme.palette.mode === 'light';
-
   const needle = query.trim().toLowerCase();
-  const lines = data
-    .trim()
-    .split('\n')
-    .map((text, i) => ({ text, number: i + 1, parts: text ? text.match(LINE_RE) : null }))
-    .filter(({ text, parts }) => {
-      if (level !== 'all' && parts?.[2]?.toLowerCase() !== level) return false;
-      return !needle || text.toLowerCase().includes(needle);
-    });
+  const all = React.useMemo(
+    () =>
+      data
+        .trim()
+        .split('\n')
+        .filter(Boolean)
+        .map((text, i) => ({ text, number: i + 1, parts: text.match(LINE_RE) })),
+    [data]
+  );
+  const lines = all.filter(({ text, parts }) => {
+    if (level !== 'all' && parts?.[2]?.toLowerCase() !== level) return false;
+    return !needle || text.toLowerCase().includes(needle);
+  });
+
+  const counts = all.reduce<Record<string, number>>((acc, l) => {
+    const lv = l.parts?.[2]?.toLowerCase() ?? 'other';
+    acc[lv] = (acc[lv] ?? 0) + 1;
+    return acc;
+  }, {});
+
+  let lastDay = '';
 
   return (
-    <Box
-      sx={{
-        mx: { xs: -1.5, sm: -2, lg: -3 },
-        borderTop: `1px solid ${theme.palette.divider}`,
-        borderBottom: `1px solid ${theme.palette.divider}`,
-        overflow: 'auto',
-        fontSize: { xs: '0.75rem', sm: '0.85rem' },
-        p: 2,
-        pl: 0,
-        lineHeight: 1.6,
-        maxHeight: '85vh',
-        backgroundColor: isLight ? theme.palette.grey[100] : theme.palette.grey[900],
-      }}
-    >
-      {lines.length === 0 ? (
-        <Box sx={{ pl: 2, color: theme.palette.text.secondary }}>
-          {data.trim() ? 'No lines match these filters.' : 'This log is empty.'}
-        </Box>
-      ) : (
-        lines.map(({ text, number, parts }) => (
-          <Box key={number} sx={{ display: 'flex', gap: 1, py: 0.25 }}>
-            <Box
+    <Card>
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 2.5,
+          px: 2,
+          py: 1.5,
+          borderBottom: '1px solid',
+          borderColor: 'divider',
+        }}
+      >
+        {(['error', 'warn', 'info'] as const).map((lv) => (
+          <Box key={lv} sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
+            <Typography
+              data-numeric=""
               sx={{
-                flexShrink: 0,
-                minWidth: 36,
-                pl: 1,
-                textAlign: 'right',
-                color: theme.palette.text.disabled,
-                userSelect: 'none',
+                fontSize: '1.25rem',
+                fontWeight: 600,
+                color: counts[lv] && lv !== 'info' ? LEVEL_TONE[lv].color : 'text.primary',
               }}
             >
-              {number}
-            </Box>
-            <Box sx={{ minWidth: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-              {parts ? <LogLine splitLine={parts} /> : text}
-            </Box>
+              {counts[lv] ?? 0}
+            </Typography>
+            <Typography sx={{ fontSize: FONT_SIZE.sm, color: 'text.secondary' }}>
+              {lv === 'error' ? 'errors' : lv === 'warn' ? 'warnings' : 'info'}
+            </Typography>
           </Box>
-        ))
-      )}
-    </Box>
+        ))}
+        <Box sx={{ flexGrow: 1 }} />
+        {lines.length !== all.length && (
+          <Typography sx={{ fontSize: FONT_SIZE.sm, color: 'text.secondary', alignSelf: 'center' }}>
+            Showing {lines.length} of {all.length}
+          </Typography>
+        )}
+      </Box>
+
+      <Box sx={{ maxHeight: '75vh', overflow: 'auto' }}>
+        {lines.length === 0 ? (
+          <Typography sx={{ p: 3, textAlign: 'center', fontSize: FONT_SIZE.sm, color: 'text.secondary' }}>
+            {data.trim() ? 'No lines match these filters.' : 'This log is empty.'}
+          </Typography>
+        ) : (
+          lines.map(({ text, number, parts }) => {
+            if (!parts) {
+              return (
+                <Box
+                  key={number}
+                  sx={{
+                    px: 2,
+                    py: 0.75,
+                    fontFamily: FONT_STACK_MONO,
+                    fontSize: FONT_SIZE.xs,
+                    color: 'text.secondary',
+                    whiteSpace: 'pre-wrap',
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  {text}
+                </Box>
+              );
+            }
+            const [, timestamp, lv, label, message, rest] = parts;
+            const at = moment(timestamp);
+            const dayKey = at.isValid() ? at.format('YYYY-MM-DD') : '';
+            const showDay = dayKey && dayKey !== lastDay;
+            lastDay = dayKey || lastDay;
+            const tone = LEVEL_TONE[lv.toLowerCase()] ?? LEVEL_TONE.info;
+            const meta = rest && rest !== '{}' && rest !== '""' ? rest : '';
+
+            return (
+              <React.Fragment key={number}>
+                {showDay && (
+                  <Typography
+                    sx={{
+                      position: 'sticky',
+                      top: 0,
+                      zIndex: 1,
+                      px: 2,
+                      py: 0.75,
+                      fontSize: FONT_SIZE.xs,
+                      fontWeight: 600,
+                      color: 'text.secondary',
+                      bgcolor: 'background.paper',
+                      borderBottom: '1px solid',
+                      borderColor: 'divider',
+                    }}
+                  >
+                    {at.calendar(null, {
+                      sameDay: '[Today]',
+                      lastDay: '[Yesterday]',
+                      lastWeek: 'dddd, MMM D',
+                      sameElse: 'dddd, MMM D, YYYY',
+                    })}
+                  </Typography>
+                )}
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gridTemplateColumns: { xs: '64px 58px 1fr', sm: '72px 64px 140px 1fr' },
+                    columnGap: 1.5,
+                    alignItems: 'baseline',
+                    px: 2,
+                    py: 0.875,
+                    borderBottom: '1px solid',
+                    borderColor: 'divider',
+                    bgcolor: lv.toLowerCase() === 'error' ? 'var(--pd-down-bg)' : 'transparent',
+                    '&:hover': { bgcolor: 'action.hover' },
+                  }}
+                >
+                  <Typography
+                    data-numeric=""
+                    sx={{ fontSize: FONT_SIZE.xs, color: 'text.secondary' }}
+                    title={timestamp}
+                  >
+                    {at.isValid() ? at.format('HH:mm:ss') : timestamp}
+                  </Typography>
+                  <Box
+                    component="span"
+                    sx={{
+                      justifySelf: 'start',
+                      px: 0.75,
+                      borderRadius: `${RADIUS.sm}px`,
+                      fontSize: FONT_SIZE.xs,
+                      fontWeight: 600,
+                      color: tone.color,
+                      bgcolor: tone.bg,
+                    }}
+                  >
+                    {lv.toLowerCase()}
+                  </Box>
+                  <Typography
+                    noWrap
+                    sx={{
+                      display: { xs: 'none', sm: 'block' },
+                      fontFamily: FONT_STACK_MONO,
+                      fontSize: FONT_SIZE.xs,
+                      color: 'text.secondary',
+                    }}
+                    title={label}
+                  >
+                    {label}
+                  </Typography>
+                  <Box sx={{ minWidth: 0, gridColumn: { xs: '1 / -1', sm: 'auto' } }}>
+                    <Typography sx={{ fontSize: FONT_SIZE.sm, overflowWrap: 'anywhere' }}>{message}</Typography>
+                    {meta && (
+                      <Typography
+                        sx={{
+                          mt: 0.25,
+                          fontFamily: FONT_STACK_MONO,
+                          fontSize: FONT_SIZE.xs,
+                          color: 'text.secondary',
+                          whiteSpace: 'pre-wrap',
+                          overflowWrap: 'anywhere',
+                        }}
+                      >
+                        {meta}
+                      </Typography>
+                    )}
+                  </Box>
+                </Box>
+              </React.Fragment>
+            );
+          })
+        )}
+      </Box>
+    </Card>
   );
 };

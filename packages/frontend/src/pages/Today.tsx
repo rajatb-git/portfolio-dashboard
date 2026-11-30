@@ -18,15 +18,16 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 
 import apis from '@/api';
-import type { DailyRecap, HoldingMovement, IndexMovement, PortfolioBrief } from '@/api/dashboard';
+import type { DailyRecap, HoldingMovement, PortfolioBrief } from '@/api/dashboard';
 import type { MarketMover, MarketMovers } from '@/api/live';
 import { Iconify } from '@/components/Iconify';
-import { FONT_SIZE } from '@/components/ThemeRegistry/tokens';
+import { FONT_SIZE, FONT_STACK, FONT_STACK_DISPLAY, MOTION } from '@/components/ThemeRegistry/tokens';
+import AnimatedNumber from '@/components/ui/AnimatedNumber';
+import { useSentiment } from '@/components/ui/useSentiment';
 import Delta from '@/components/ui/Delta';
 import MarketNewsCard from '@/components/Today/MarketNewsCard';
 import PortfolioBriefCard from '@/components/Today/PortfolioBriefCard';
 import SessionMovementCard from '@/components/Today/SessionMovementCard';
-import PageHeader from '@/components/ui/PageHeader';
 import Panel from '@/components/ui/Panel';
 import StateView from '@/components/ui/StateView';
 import ToolbarButton from '@/components/ui/ToolbarButton';
@@ -52,7 +53,7 @@ function SectionCard({
 }) {
   return (
     <Panel
-      eyebrow={title}
+      title={title}
       icon={icon}
       actions={action}
       flush
@@ -62,54 +63,6 @@ function SectionCard({
     >
       {children}
     </Panel>
-  );
-}
-
-function IndexRow({ idx }: { idx: IndexMovement }) {
-  return (
-    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, py: 1.25, gap: 1 }}>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography noWrap sx={{ fontSize: FONT_SIZE.sm, fontWeight: 600 }}>
-          {idx.label}
-        </Typography>
-        <Typography sx={{ fontSize: FONT_SIZE.micro, color: 'text.disabled' }}>{idx.symbol}</Typography>
-      </Box>
-      <Stack sx={{ alignItems: 'flex-end', flexShrink: 0 }}>
-        <Typography data-numeric="" sx={{ fontSize: FONT_SIZE.sm, fontWeight: 600 }}>
-          {fnCurrency(idx.price)}
-        </Typography>
-        <Delta value={idx.percentChange} display={fmtPct(idx.percentChange)} size="small" />
-      </Stack>
-    </Stack>
-  );
-}
-
-function MoverRow({ h, onOpen }: { h: HoldingMovement; onOpen: (symbol: string) => void }) {
-  return (
-    <Stack
-      direction="row"
-      onClick={() => onOpen(h.symbol)}
-      sx={{
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        px: 2,
-        py: 1,
-        gap: 1,
-        cursor: 'pointer',
-        '&:hover': { bgcolor: 'action.hover' },
-      }}
-    >
-      <Box sx={{ minWidth: 0 }}>
-        <Typography sx={{ fontSize: FONT_SIZE.sm, fontWeight: 700 }}>{h.symbol}</Typography>
-        <Typography noWrap sx={{ fontSize: FONT_SIZE.micro, color: 'text.disabled', maxWidth: 180 }}>
-          {h.name}
-        </Typography>
-      </Box>
-      <Stack sx={{ alignItems: 'flex-end', flexShrink: 0 }}>
-        <Delta value={h.dayGL} display={fmtSignedCurrency(h.dayGL)} size="medium" />
-        <Delta value={h.percentChange} display={fmtPct(h.percentChange)} size="micro" showIcon={false} />
-      </Stack>
-    </Stack>
   );
 }
 
@@ -238,22 +191,233 @@ function SessionBanner({ recap }: { recap: DailyRecap }) {
   const { icon, color, body } = copy[recap.session];
 
   return (
-    <Stack
-      direction="row"
-      spacing={1}
-      sx={{
-        alignItems: 'center',
-        px: 2,
-        py: 1.25,
-        borderRadius: 1,
-        border: '1px solid',
-        borderColor: alpha(color, 0.4),
-        bgcolor: alpha(color, 0.12),
-      }}
-    >
-      <Iconify icon={icon} width={20} sx={{ color, flexShrink: 0 }} />
-      <Typography sx={{ fontSize: '0.85rem', color: 'text.primary' }}>{body}</Typography>
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', maxWidth: '72ch' }}>
+      <Box
+        sx={{
+          display: 'grid',
+          placeItems: 'center',
+          width: 26,
+          height: 26,
+          borderRadius: '8px',
+          bgcolor: alpha(color, 0.14),
+          flexShrink: 0,
+        }}
+      >
+        <Iconify icon={icon} width={16} sx={{ color }} />
+      </Box>
+      <Typography sx={{ fontSize: FONT_SIZE.sm, color: 'text.secondary', lineHeight: 1.6 }}>{body}</Typography>
     </Stack>
+  );
+}
+
+/**
+ * The day in one place: what the portfolio did, what the market did, and which
+ * session the numbers belong to.
+ */
+function TodayHero({
+  recap,
+  loading,
+  onRefresh,
+}: {
+  recap: DailyRecap | null;
+  loading: boolean;
+  onRefresh: () => void;
+}) {
+  const tone = useSentiment(recap?.totalDayGL);
+  const live = recap?.session === 'regular';
+
+  return (
+    <Card sx={{ position: 'relative', overflow: 'hidden' }}>
+      <Box
+        aria-hidden
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          background: `radial-gradient(80% 100% at 100% 0%, ${tone.bg} 0%, transparent 65%)`,
+          pointerEvents: 'none',
+        }}
+      />
+      <Box sx={{ position: 'relative', p: { xs: 2, sm: 3 } }}>
+        <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography
+              component="h1"
+              sx={{
+                fontFamily: FONT_STACK_DISPLAY,
+                fontSize: { xs: '1.75rem', sm: '2.25rem' },
+                fontWeight: 750,
+                letterSpacing: '-0.04em',
+                lineHeight: 1.05,
+              }}
+            >
+              {moment().format('dddd, MMMM D')}
+            </Typography>
+            <Box sx={{ mt: 1.25 }}>
+              {recap ? <SessionBanner recap={recap} /> : loading ? <Skeleton width={320} /> : null}
+            </Box>
+          </Box>
+          <ToolbarButton
+            icon="tabler:refresh"
+            label="Refresh today's recap"
+            onClick={onRefresh}
+            busy={loading}
+            color="primary.main"
+          />
+        </Stack>
+
+        <Box
+          sx={{
+            mt: { xs: 2.5, sm: 3.5 },
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 1.4fr)' },
+            gap: { xs: 2.5, md: 4 },
+            alignItems: 'end',
+          }}
+        >
+          <Box>
+            <Typography sx={{ fontSize: FONT_SIZE.sm, color: 'text.secondary' }}>
+              {!recap || live
+                ? 'Your portfolio today'
+                : `Your portfolio at ${moment(recap.marketDay).format('dddd')}'s close`}
+            </Typography>
+            {recap ? (
+              <>
+                <AnimatedNumber
+                  value={recap.totalDayGL}
+                  format={fmtSignedCurrency}
+                  flash={live}
+                  sx={{
+                    display: 'block',
+                    fontFamily: FONT_STACK,
+                    fontVariantNumeric: 'tabular-nums',
+                    fontSize: { xs: '2.5rem', sm: '3.25rem' },
+                    fontWeight: 650,
+                    letterSpacing: '-0.05em',
+                    lineHeight: 1.1,
+                    color: tone.main,
+                  }}
+                />
+                <Delta value={recap.totalDayGLPercent / 100} variant="chip" size="medium" />
+              </>
+            ) : (
+              <Skeleton width={240} height={64} />
+            )}
+          </Box>
+
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 1.25 }}>
+            {(recap?.indices ?? []).map((idx) => (
+              <Box
+                key={idx.symbol}
+                sx={{
+                  p: 1.5,
+                  borderRadius: '14px',
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  bgcolor: (t) => (t.palette.mode === 'light' ? 'rgba(255,255,255,0.7)' : 'rgba(6,8,15,0.45)'),
+                  backdropFilter: 'blur(8px)',
+                }}
+              >
+                <Typography noWrap sx={{ fontSize: FONT_SIZE.xs, color: 'text.secondary' }}>
+                  {idx.label}
+                </Typography>
+                <Typography data-numeric="" sx={{ fontSize: '1.0625rem', fontWeight: 600, mt: 0.25 }}>
+                  {fnCurrency(idx.price)}
+                </Typography>
+                <Delta value={idx.percentChange / 100} size="small" />
+              </Box>
+            ))}
+            {loading && !recap && [0, 1, 2].map((i) => <Skeleton key={i} variant="rounded" height={82} />)}
+          </Box>
+        </Box>
+      </Box>
+    </Card>
+  );
+}
+
+/**
+ * Every holding's dollar move as a bar from a centre line: gains to the
+ * right, losses to the left, biggest first. One chart answers both "what
+ * helped" and "what hurt" without two lists to compare.
+ */
+function HoldingMoves({ holdings, onOpen }: { holdings: HoldingMovement[]; onOpen: (symbol: string) => void }) {
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  const rows = [...holdings].sort((a, b) => b.dayGL - a.dayGL);
+  const max = Math.max(1, ...rows.map((r) => Math.abs(r.dayGL)));
+
+  return (
+    <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 1 }}>
+      {rows.map((h, i) => {
+        const up = h.dayGL >= 0;
+        const width = mounted ? (Math.abs(h.dayGL) / max) * 100 : 0;
+        return (
+          <Box component="li" key={h.symbol}>
+            <Box
+              component="button"
+              type="button"
+              onClick={() => onOpen(h.symbol)}
+              aria-label={`${h.symbol} ${up ? 'up' : 'down'} ${fnCurrency(Math.abs(h.dayGL))} today. Open research.`}
+              sx={{
+                width: '100%',
+                display: 'grid',
+                gridTemplateColumns: { xs: '64px 1fr 92px', sm: '88px 1fr 1fr 110px' },
+                alignItems: 'center',
+                gap: 1.5,
+                px: 1,
+                py: 0.75,
+                border: 0,
+                borderRadius: '10px',
+                bgcolor: 'transparent',
+                color: 'inherit',
+                font: 'inherit',
+                textAlign: 'left',
+                cursor: 'pointer',
+                '&:hover': { bgcolor: 'action.hover' },
+              }}
+            >
+              <Box sx={{ minWidth: 0 }}>
+                <Typography sx={{ fontFamily: FONT_STACK_DISPLAY, fontWeight: 700, fontSize: FONT_SIZE.sm }}>
+                  {h.symbol}
+                </Typography>
+                <Delta value={h.percentChange / 100} size="micro" showIcon={false} />
+              </Box>
+              {[false, true].map((side) => (
+                <Box
+                  key={String(side)}
+                  sx={{
+                    display: { xs: side === up ? 'flex' : 'none', sm: 'flex' },
+                    justifyContent: side ? 'flex-start' : 'flex-end',
+                    height: 18,
+                    borderLeft: side ? '1px solid' : 0,
+                    borderRight: side ? 0 : '1px solid',
+                    borderColor: 'divider',
+                  }}
+                >
+                  {side === up && (
+                    <Box
+                      sx={{
+                        width: `${width}%`,
+                        minWidth: mounted ? 3 : 0,
+                        height: '100%',
+                        borderRadius: side ? '0 5px 5px 0' : '5px 0 0 5px',
+                        bgcolor: up ? 'var(--pd-up)' : 'var(--pd-down)',
+                        opacity: 0.85,
+                        transition: `width 900ms ${MOTION.easeOut} ${i * 50}ms`,
+                      }}
+                    />
+                  )}
+                </Box>
+              ))}
+              <Delta value={h.dayGL} format="currency" size="small" showIcon={false} sx={{ justifySelf: 'end' }} />
+            </Box>
+          </Box>
+        );
+      })}
+    </Box>
   );
 }
 
@@ -325,67 +489,9 @@ export default function Today() {
     loadMovers(false);
   }, [loadRecap, loadBrief, loadMovers]);
 
-  const gainers = React.useMemo(
-    () =>
-      (recap?.holdings ?? [])
-        .filter((h) => h.dayGL > 0)
-        .sort((a, b) => b.dayGL - a.dayGL)
-        .slice(0, 10),
-    [recap]
-  );
-  const losers = React.useMemo(
-    () =>
-      (recap?.holdings ?? [])
-        .filter((h) => h.dayGL < 0)
-        .sort((a, b) => a.dayGL - b.dayGL)
-        .slice(0, 10),
-    [recap]
-  );
-
   return (
     <Stack spacing={2}>
-      <PageHeader
-        title="Today"
-        subtitle={moment().format('dddd, MMMM D, YYYY')}
-        actions={
-          <>
-            {!recapLoading && recap && (
-              <Stack sx={{ alignItems: 'flex-end', mr: 0.5 }}>
-                <Typography
-                  sx={{
-                    fontSize: FONT_SIZE.micro,
-                    color: 'text.disabled',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.06em',
-                    fontWeight: 700,
-                  }}
-                >
-                  {recap.session === 'regular'
-                    ? 'Portfolio day P&L'
-                    : `${moment(recap.marketDay).format('ddd')} close P&L`}
-                </Typography>
-                <Delta
-                  value={recap.totalDayGL}
-                  display={`${fmtSignedCurrency(recap.totalDayGL)} (${fmtPct(recap.totalDayGLPercent)})`}
-                  size="large"
-                />
-              </Stack>
-            )}
-            <ToolbarButton
-              icon="tabler:refresh"
-              label="Refresh today's recap"
-              onClick={loadRecap}
-              busy={recapLoading}
-              color="primary.main"
-            />
-          </>
-        }
-      />
-
-      {/* Session banner — spells out which session the figures below reflect and
-          what is trading right now, so a pre-market price is never presented as
-          if it were the last close (or the reverse). */}
-      {!recapLoading && recap && <SessionBanner recap={recap} />}
+      <TodayHero recap={recap} loading={recapLoading} onRefresh={loadRecap} />
 
       {/* Lead with what changed since the user last looked, before the market at large. */}
       <PortfolioBriefCard brief={brief} loading={briefLoading} error={briefError} />
@@ -393,67 +499,23 @@ export default function Today() {
       {/* Extended-hours movement, rendered only while pre-market or after-hours runs. */}
       <SessionMovementCard extended={recap?.extended ?? null} loading={recapLoading} />
 
-      {/* Market movement */}
-      <SectionCard title="Market Movement" icon="tabler:building-bank" iconColor="#3b82f6">
-        {recapLoading ? (
-          <ListSkeleton rows={3} />
-        ) : recap && recap.indices.length > 0 ? (
-          <Stack divider={<Divider />}>
-            {recap.indices.map((idx) => (
-              <IndexRow key={idx.symbol} idx={idx} />
-            ))}
-          </Stack>
+      <SectionCard title="How your holdings moved" icon="tabler:arrows-diff" iconColor={theme.palette.primary.main}>
+        {recapLoading && !recap ? (
+          <ListSkeleton />
+        ) : recap && recap.holdings.length > 0 ? (
+          <HoldingMoves holdings={recap.holdings} onOpen={openResearch} />
         ) : (
-          <EmptyState icon="tabler:building-bank" text="Market data unavailable right now." />
+          <EmptyState icon="tabler:arrows-diff" text="None of your holdings have a quote for today yet." />
         )}
       </SectionCard>
 
-      {/* Your holdings' movers */}
-      <Grid container spacing={2}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <SectionCard title="Your Top Gainers" icon="eva:trending-up-fill" iconColor={theme.palette.success.main}>
-            {recapLoading ? (
-              <ListSkeleton />
-            ) : gainers.length > 0 ? (
-              <Stack divider={<Divider />}>
-                {gainers.map((h) => (
-                  <MoverRow key={h.symbol} h={h} onOpen={openResearch} />
-                ))}
-              </Stack>
-            ) : (
-              <EmptyState icon="eva:trending-up-fill" text="No holdings are up today." />
-            )}
-          </SectionCard>
-        </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <SectionCard title="Your Top Losers" icon="eva:trending-down-fill" iconColor={theme.palette.error.main}>
-            {recapLoading ? (
-              <ListSkeleton />
-            ) : losers.length > 0 ? (
-              <Stack divider={<Divider />}>
-                {losers.map((h) => (
-                  <MoverRow key={h.symbol} h={h} onOpen={openResearch} />
-                ))}
-              </Stack>
-            ) : (
-              <EmptyState icon="eva:trending-down-fill" text="No holdings are down today." />
-            )}
-          </SectionCard>
-        </Grid>
-      </Grid>
-
       {/* Market-wide movers */}
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 0.5 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', justifyContent: 'space-between', mt: 1.5 }}>
         <Typography
-          sx={{
-            fontSize: '0.68rem',
-            fontWeight: 700,
-            color: 'text.disabled',
-            textTransform: 'uppercase',
-            letterSpacing: '0.06em',
-          }}
+          component="h2"
+          sx={{ fontFamily: FONT_STACK_DISPLAY, fontSize: '1.25rem', fontWeight: 700, letterSpacing: '-0.025em' }}
         >
-          Market — Top 10 Movers
+          Across the market
         </Typography>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           {movers && (
@@ -477,7 +539,7 @@ export default function Today() {
       </Stack>
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 6 }}>
-          <SectionCard title="Market Top Gainers" icon="eva:trending-up-fill" iconColor={theme.palette.success.main}>
+          <SectionCard title="Biggest gainers" icon="eva:trending-up-fill" iconColor={theme.palette.success.main}>
             {moversLoading ? (
               <ListSkeleton rows={6} />
             ) : moversError ? (
@@ -494,7 +556,7 @@ export default function Today() {
           </SectionCard>
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
-          <SectionCard title="Market Top Losers" icon="eva:trending-down-fill" iconColor={theme.palette.error.main}>
+          <SectionCard title="Biggest losers" icon="eva:trending-down-fill" iconColor={theme.palette.error.main}>
             {moversLoading ? (
               <ListSkeleton rows={6} />
             ) : moversError ? (

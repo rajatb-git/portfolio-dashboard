@@ -1,3 +1,4 @@
+import { FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import * as React from 'react';
 
 import { Box, Button, Card, Divider, InputAdornment, Skeleton, Stack, TextField, Typography } from '@mui/material';
@@ -74,14 +75,14 @@ export default function TaxRatesCard({ onSaved }: Props) {
         <Iconify icon="tabler:percentage" width={16} sx={{ color: 'primary.main' }} />
         <Typography
           sx={{
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            color: 'text.secondary',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
+            fontFamily: FONT_STACK_DISPLAY,
+            fontWeight: 650,
+            fontSize: '0.9375rem',
+            letterSpacing: '-0.015em',
+            color: 'text.primary',
           }}
         >
-          Tax Rates
+          Tax rates
         </Typography>
         <Box sx={{ flexGrow: 1 }} />
         {isDirty && (

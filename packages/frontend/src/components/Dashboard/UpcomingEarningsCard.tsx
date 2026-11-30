@@ -1,3 +1,4 @@
+import { FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import { Box, Card, Chip, Divider, Skeleton, Stack, Typography } from '@mui/material';
 import moment from 'moment';
 import * as React from 'react';
@@ -30,14 +31,14 @@ export default function UpcomingEarningsCard({ earnings, isLoading }: Props) {
         <Iconify icon="tabler:calendar-stats" width={16} sx={{ color: 'primary.main' }} />
         <Typography
           sx={{
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            color: 'text.secondary',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
+            fontFamily: FONT_STACK_DISPLAY,
+            fontWeight: 650,
+            fontSize: '0.9375rem',
+            letterSpacing: '-0.015em',
+            color: 'text.primary',
           }}
         >
-          Upcoming Earnings
+          Upcoming earnings
         </Typography>
       </Stack>
       <Divider />

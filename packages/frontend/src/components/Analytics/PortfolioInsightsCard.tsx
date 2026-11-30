@@ -1,3 +1,4 @@
+import { FONT_SIZE, FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import {
   Alert,
   Box,
@@ -28,11 +29,9 @@ function Section({ title, icon, color, items }: { title: string; icon: string; c
         <Iconify icon={icon} width={15} sx={{ color }} />
         <Typography
           sx={{
-            fontSize: '0.68rem',
-            fontWeight: 700,
+            fontSize: FONT_SIZE.xs,
+            fontWeight: 550,
             color: 'text.secondary',
-            textTransform: 'uppercase',
-            letterSpacing: '0.05em',
           }}
         >
           {title}
@@ -88,14 +87,14 @@ export default function PortfolioInsightsCard() {
         <Iconify icon="mdi:brain" width={16} sx={{ color: 'primary.main' }} />
         <Typography
           sx={{
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            color: 'text.secondary',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
+            fontFamily: FONT_STACK_DISPLAY,
+            fontWeight: 650,
+            fontSize: '0.9375rem',
+            letterSpacing: '-0.015em',
+            color: 'text.primary',
           }}
         >
-          AI Portfolio Review
+          AI portfolio review
         </Typography>
         <Box sx={{ flexGrow: 1 }} />
         {isOllama && (

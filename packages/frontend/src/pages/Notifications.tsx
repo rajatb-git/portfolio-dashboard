@@ -1,18 +1,4 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  MenuItem,
-  Select,
-  Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, MenuItem, Select, Stack, Typography } from '@mui/material';
 import moment from 'moment';
 import * as React from 'react';
 import { Link as RouterLink } from 'react-router-dom';
@@ -21,28 +7,45 @@ import { toast } from 'react-toastify';
 import apis from '@/api';
 import type { NotificationRecord } from '@/api/notifications';
 import { Iconify } from '@/components/Iconify';
+import { FONT_SIZE, FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import PageHeader from '@/components/ui/PageHeader';
 import Panel from '@/components/ui/Panel';
 import StateView, { type ViewState } from '@/components/ui/StateView';
 import ToolbarButton from '@/components/ui/ToolbarButton';
 
 // Every source the dispatcher can record, with the label and tint the row uses.
-const KINDS: Record<string, { label: string; color: string }> = {
-  alert: { label: 'Price alert', color: '#3b82f6' },
-  move: { label: 'Move', color: '#f59e0b' },
-  spike: { label: 'Spike', color: '#ef4444' },
-  news: { label: 'News', color: '#8b5cf6' },
-  earnings: { label: 'Earnings', color: '#06b6d4' },
-  earnings_result: { label: 'Earnings result', color: '#06b6d4' },
-  dividend: { label: 'Dividend', color: '#22c55e' },
-  ipo_reminder: { label: 'IPO reminder', color: '#ec4899' },
-  ipo_announcement: { label: 'New IPO', color: '#ec4899' },
-  summary: { label: 'Summary', color: '#64748b' },
-  digest: { label: 'Digest', color: '#64748b' },
-  test: { label: 'Test', color: '#64748b' },
+const KINDS: Record<string, { label: string; color: string; icon: string }> = {
+  alert: { label: 'Price alert', color: '#3b82f6', icon: 'tabler:bell-ringing' },
+  move: { label: 'Move', color: '#f59e0b', icon: 'tabler:trending-up' },
+  spike: { label: 'Spike', color: '#ef4444', icon: 'tabler:bolt' },
+  news: { label: 'News', color: '#8b5cf6', icon: 'tabler:news' },
+  earnings: { label: 'Earnings', color: '#06b6d4', icon: 'tabler:calendar-event' },
+  earnings_result: { label: 'Earnings result', color: '#06b6d4', icon: 'tabler:report-money' },
+  dividend: { label: 'Dividend', color: '#22c55e', icon: 'tabler:coins' },
+  ipo_reminder: { label: 'IPO reminder', color: '#ec4899', icon: 'tabler:rocket' },
+  ipo_announcement: { label: 'New IPO', color: '#ec4899', icon: 'tabler:rocket' },
+  summary: { label: 'Summary', color: '#64748b', icon: 'tabler:list-details' },
+  digest: { label: 'Digest', color: '#64748b', icon: 'tabler:list-details' },
+  test: { label: 'Test', color: '#64748b', icon: 'tabler:flask' },
 };
 
-const kindMeta = (kind: string) => KINDS[kind] ?? { label: kind, color: '#64748b' };
+const kindMeta = (kind: string) => KINDS[kind] ?? { label: kind, color: '#64748b', icon: 'tabler:bell' };
+
+function DeliveryStatus({ item }: { item: NotificationRecord }) {
+  const [icon, text, color] = item.noChannel
+    ? ['tabler:bell-off', 'Not sent, no channel', 'text.secondary']
+    : item.suppressed
+      ? ['tabler:moon', 'Held for quiet hours', 'text.secondary']
+      : item.delivered
+        ? ['tabler:check', 'Sent', 'var(--pd-up)']
+        : ['tabler:alert-triangle', 'Failed to send', 'var(--pd-down)'];
+  return (
+    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color }}>
+      <Iconify icon={icon} width={14} />
+      <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'inherit' }}>{text}</Typography>
+    </Stack>
+  );
+}
 
 export default function Notifications() {
   const [state, setState] = React.useState<ViewState>('loading');
@@ -144,77 +147,103 @@ export default function Notifications() {
             minHeight={220}
           />
         ) : (
-          <Box sx={{ overflowX: 'auto' }}>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell sx={{ fontSize: '0.7rem' }}>When</TableCell>
-                  <TableCell sx={{ fontSize: '0.7rem' }}>Source</TableCell>
-                  <TableCell sx={{ fontSize: '0.7rem' }}>Symbol</TableCell>
-                  <TableCell sx={{ fontSize: '0.7rem' }}>Message</TableCell>
-                  <TableCell sx={{ fontSize: '0.7rem' }}>Status</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {items.map((item) => {
-                  const meta = kindMeta(item.kind);
-                  return (
-                    <TableRow key={item.id} hover>
-                      <TableCell sx={{ fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
-                        {moment(item.createdAt).format('MMM D, HH:mm')}
-                        <Typography sx={{ fontSize: '0.62rem', color: 'text.disabled' }}>
-                          {moment(item.createdAt).fromNow()}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Chip
-                          label={meta.label}
-                          size="small"
-                          sx={{
-                            height: 18,
-                            fontSize: '0.6rem',
-                            fontWeight: 700,
-                            color: meta.color,
-                            bgcolor: `${meta.color}1f`,
-                            border: `1px solid ${meta.color}33`,
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell sx={{ fontSize: '0.78rem', fontWeight: 700 }}>{item.symbol || '—'}</TableCell>
-                      <TableCell sx={{ fontSize: '0.78rem', maxWidth: 460 }}>
-                        <Typography sx={{ fontSize: '0.78rem', fontWeight: 600 }}>{item.title}</Typography>
-                        <Typography sx={{ fontSize: '0.7rem', color: 'text.secondary' }}>{item.message}</Typography>
-                      </TableCell>
-                      <TableCell>
-                        {item.noChannel ? (
-                          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                            <Iconify icon="tabler:bell-off" width={14} sx={{ color: 'text.secondary' }} />
-                            <Typography sx={{ fontSize: '0.68rem', color: 'text.secondary' }}>
-                              Not sent — no channel
-                            </Typography>
-                          </Stack>
-                        ) : item.suppressed ? (
-                          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                            <Iconify icon="tabler:moon" width={14} sx={{ color: 'text.disabled' }} />
-                            <Typography sx={{ fontSize: '0.68rem', color: 'text.disabled' }}>Quiet hours</Typography>
-                          </Stack>
-                        ) : item.delivered ? (
-                          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                            <Iconify icon="tabler:check" width={14} sx={{ color: 'var(--pd-up)' }} />
-                            <Typography sx={{ fontSize: '0.68rem', color: 'var(--pd-up)' }}>Sent</Typography>
-                          </Stack>
-                        ) : (
-                          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                            <Iconify icon="tabler:alert-triangle" width={14} sx={{ color: 'var(--pd-down)' }} />
-                            <Typography sx={{ fontSize: '0.68rem', color: 'var(--pd-down)' }}>Failed</Typography>
-                          </Stack>
+          <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+            {items.map((item, i) => {
+              const meta = kindMeta(item.kind);
+              const at = moment(item.createdAt);
+              const newDay = i === 0 || !at.isSame(items[i - 1].createdAt, 'day');
+              return (
+                <React.Fragment key={item.id}>
+                  {newDay && (
+                    <Box
+                      component="li"
+                      aria-hidden
+                      sx={{
+                        px: 2,
+                        pt: i === 0 ? 1.5 : 2.5,
+                        pb: 0.75,
+                        fontSize: FONT_SIZE.xs,
+                        fontWeight: 600,
+                        color: 'text.secondary',
+                      }}
+                    >
+                      {at.calendar(null, {
+                        sameDay: '[Today]',
+                        lastDay: '[Yesterday]',
+                        lastWeek: 'dddd',
+                        sameElse: 'dddd, MMM D',
+                      })}
+                    </Box>
+                  )}
+                  <Box
+                    component="li"
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: '36px minmax(0, 1fr) auto',
+                      gap: 1.5,
+                      alignItems: 'start',
+                      px: 2,
+                      py: 1.5,
+                      borderTop: '1px solid',
+                      borderColor: 'divider',
+                      '&:hover': { bgcolor: 'action.hover' },
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: '11px',
+                        display: 'grid',
+                        placeItems: 'center',
+                        color: meta.color,
+                        bgcolor: `${meta.color}1f`,
+                        border: `1px solid ${meta.color}33`,
+                      }}
+                    >
+                      <Iconify icon={meta.icon} width={18} />
+                    </Box>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
+                        {item.symbol && (
+                          <Typography
+                            component={RouterLink}
+                            to={`/research?searchText=${encodeURIComponent(item.symbol)}`}
+                            sx={{
+                              fontFamily: FONT_STACK_DISPLAY,
+                              fontWeight: 700,
+                              fontSize: FONT_SIZE.sm,
+                              color: 'text.primary',
+                              textDecoration: 'none',
+                              '&:hover': { textDecoration: 'underline' },
+                            }}
+                          >
+                            {item.symbol}
+                          </Typography>
                         )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                        <Typography sx={{ fontSize: FONT_SIZE.sm, fontWeight: 600 }}>{item.title}</Typography>
+                      </Stack>
+                      <Typography sx={{ fontSize: FONT_SIZE.sm, color: 'text.secondary', mt: 0.25, maxWidth: '72ch' }}>
+                        {item.message}
+                      </Typography>
+                      <Stack direction="row" spacing={1.5} sx={{ mt: 0.75, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <Typography sx={{ fontSize: FONT_SIZE.xs, fontWeight: 600, color: meta.color }}>
+                          {meta.label}
+                        </Typography>
+                        <DeliveryStatus item={item} />
+                      </Stack>
+                    </Box>
+                    <Typography
+                      data-numeric=""
+                      title={at.format('MMM D, YYYY HH:mm')}
+                      sx={{ fontSize: FONT_SIZE.xs, color: 'text.secondary', whiteSpace: 'nowrap' }}
+                    >
+                      {at.format('HH:mm')}
+                    </Typography>
+                  </Box>
+                </React.Fragment>
+              );
+            })}
           </Box>
         )}
       </Panel>

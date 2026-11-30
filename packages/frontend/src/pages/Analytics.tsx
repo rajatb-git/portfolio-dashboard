@@ -1,4 +1,5 @@
 import { Box, Grid, Stack, Tab, Tabs } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import * as React from 'react';
 import { toast } from 'react-toastify';
 import apis from '@/api';
@@ -23,11 +24,13 @@ import PortfolioInsightsCard from '@/components/Analytics/PortfolioInsightsCard'
 import PortfolioPerformanceChart from '@/components/Analytics/PortfolioPerformanceChart';
 import RealizedGainsCard from '@/components/Analytics/RealizedGainsCard';
 import RiskMetricsCard from '@/components/Analytics/RiskMetricsCard';
+import RiskScorecard from '@/components/Analytics/RiskScorecard';
 import SectorAllocationChart from '@/components/Analytics/SectorAllocationChart';
 import TaxExposureCard from '@/components/Analytics/TaxExposureCard';
 import TaxLossHarvestingCard from '@/components/Analytics/TaxLossHarvestingCard';
 import TaxRatesCard from '@/components/Analytics/TaxRatesCard';
 import { Iconify } from '@/components/Iconify';
+import { MOTION, TOPBAR_HEIGHT } from '@/components/ThemeRegistry/tokens';
 import PageHeader from '@/components/ui/PageHeader';
 import LocalStorageUtil from '@/utils/localStorage';
 
@@ -38,12 +41,16 @@ const TABS = [
   { value: 'risk', label: 'Risk', icon: 'tabler:shield-half' },
   { value: 'allocation', label: 'Allocation', icon: 'tabler:chart-donut' },
   { value: 'income', label: 'Income', icon: 'tabler:cash' },
-  { value: 'tax', label: 'Realized & Tax', icon: 'tabler:receipt-tax' },
+  { value: 'tax', label: 'Realized and tax', icon: 'tabler:receipt-tax' },
 ] as const;
 
 type AnalyticsTab = (typeof TABS)[number]['value'];
 
 const TAB_KEY = 'analytics_tab';
+
+const PANEL_STAGGER: Record<string, { animationDelay: string }> = Object.fromEntries(
+  Array.from({ length: 6 }, (_, i) => [`& > * > *:nth-of-type(${i + 1})`, { animationDelay: `${i * 50}ms` }])
+);
 
 export default function Analytics() {
   const [tab, setTab] = React.useState<AnalyticsTab>(
@@ -178,7 +185,25 @@ export default function Analytics() {
 
   return (
     <>
-      <PageHeader title="Analytics" subtitle="Performance, risk, allocation and tax across the whole portfolio">
+      <PageHeader title="Analytics" subtitle="Performance, risk, allocation and tax across the whole portfolio" />
+
+      <RiskScorecard metrics={riskMetrics} isLoading={isRiskLoading} />
+
+      <Box
+        sx={{
+          position: 'sticky',
+          top: TOPBAR_HEIGHT + 4,
+          zIndex: (t) => t.zIndex.appBar - 1,
+          mb: 2,
+          px: 1,
+          borderRadius: '14px',
+          border: '1px solid',
+          borderColor: 'divider',
+          bgcolor: (t) => alpha(t.palette.background.paper, t.palette.mode === 'light' ? 0.85 : 0.78),
+          backdropFilter: 'blur(14px) saturate(1.3)',
+          WebkitBackdropFilter: 'blur(14px) saturate(1.3)',
+        }}
+      >
         <Tabs
           value={tab}
           onChange={handleTabChange}
@@ -186,7 +211,7 @@ export default function Analytics() {
           scrollButtons="auto"
           allowScrollButtonsMobile
           aria-label="Analytics sections"
-          sx={{ borderBottom: 1, borderColor: 'divider', minHeight: 42 }}
+          sx={{ minHeight: 48 }}
         >
           {TABS.map(({ value, label, icon }) => (
             <Tab
@@ -197,13 +222,19 @@ export default function Analytics() {
               iconPosition="start"
               id={`analytics-tab-${value}`}
               aria-controls={`analytics-panel-${value}`}
-              sx={{ minHeight: 42 }}
+              sx={{ minHeight: 48 }}
             />
           ))}
         </Tabs>
-      </PageHeader>
+      </Box>
 
-      <Box role="tabpanel" id={`analytics-panel-${tab}`} aria-labelledby={`analytics-tab-${tab}`}>
+      <Box
+        key={tab}
+        role="tabpanel"
+        id={`analytics-panel-${tab}`}
+        aria-labelledby={`analytics-tab-${tab}`}
+        sx={{ '& > * > *': { animation: `pd-rise 420ms ${MOTION.easeOut} backwards` }, ...PANEL_STAGGER }}
+      >
         {tab === 'performance' && (
           <Stack spacing={2}>
             <PortfolioPerformanceChart points={performance} isLoading={isLoading} />

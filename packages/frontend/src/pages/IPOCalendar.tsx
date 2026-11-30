@@ -8,6 +8,7 @@ import Calendar from '@/components/Calendar/Calendar';
 import { ICalendarEvent } from '@/components/Calendar/types';
 import { Iconify } from '@/components/Iconify';
 import IPOList from '@/components/IPO/IPOList';
+import IPOSpotlight from '@/components/IPO/IPOSpotlight';
 import IPOStats from '@/components/IPO/IPOStats';
 import { ERROR, INFO, SECONDARY, SUCCESS, WARNING } from '@/components/ThemeRegistry/tokens';
 import PageHeader from '@/components/ui/PageHeader';
@@ -116,6 +117,8 @@ export default function IPOCalendar() {
       />
 
       <IPOStats ipos={ipos} isLoading={isLoading} />
+
+      {!isLoading && <IPOSpotlight ipos={ipos} />}
 
       <Box>
         {view === 'list' ? (

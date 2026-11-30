@@ -1,3 +1,4 @@
+import { FONT_SIZE } from '@/components/ThemeRegistry/tokens';
 import * as React from 'react';
 
 import {
@@ -134,7 +135,7 @@ export default function TaxLotsEditDialog({ open, holdingId, symbol, accountName
             <TableHead>
               <TableRow>
                 {['Purchase date', 'Quantity', 'Cost / share', 'Cost basis', ''].map((h) => (
-                  <TableCell key={h} sx={{ fontSize: '0.68rem', color: 'text.disabled', textTransform: 'uppercase' }}>
+                  <TableCell key={h} sx={{ fontSize: FONT_SIZE.xs, color: 'text.disabled' }}>
                     {h}
                   </TableCell>
                 ))}
@@ -217,9 +218,7 @@ export default function TaxLotsEditDialog({ open, holdingId, symbol, accountName
 
         <Stack direction="row" spacing={3} sx={{ mt: 2, flexWrap: 'wrap' }} useFlexGap>
           <Box>
-            <Typography sx={{ fontSize: '0.65rem', color: 'text.disabled', textTransform: 'uppercase' }}>
-              Quantity
-            </Typography>
+            <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.disabled' }}>Quantity</Typography>
             <Typography sx={{ fontSize: '0.85rem', fontWeight: 600 }}>
               {after.qty.toLocaleString()}
               {after.qty !== before.qty && (
@@ -230,9 +229,7 @@ export default function TaxLotsEditDialog({ open, holdingId, symbol, accountName
             </Typography>
           </Box>
           <Box>
-            <Typography sx={{ fontSize: '0.65rem', color: 'text.disabled', textTransform: 'uppercase' }}>
-              Average cost
-            </Typography>
+            <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.disabled' }}>Average cost</Typography>
             <Typography sx={{ fontSize: '0.85rem', fontWeight: 600 }}>
               {fnCurrency(after.averagePrice)}
               {Math.abs(after.averagePrice - before.averagePrice) >= 0.005 && (

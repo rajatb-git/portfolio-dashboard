@@ -17,7 +17,11 @@ current weight.
 
 ## The plan
 
-For each symbol the page shows:
+A **current against target** chart shows each holding's weight as a bar with a
+marker at its target: the gap you'd buy is dashed, the excess you'd sell is
+solid red, largest gaps first. It redraws as you type targets, before you save.
+
+For each symbol the table shows:
 
 | Column | Meaning |
 |---|---|

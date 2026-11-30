@@ -1,3 +1,4 @@
+import { FONT_SIZE, FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import { Card, Divider, Grid, Skeleton, Stack, Typography } from '@mui/material';
 import moment from 'moment';
 import React from 'react';
@@ -12,10 +13,8 @@ function MetricItem({ label, value, color }: { label: string; value: string; col
     <Stack spacing={0.25}>
       <Typography
         sx={{
-          fontSize: '0.68rem',
+          fontSize: FONT_SIZE.xs,
           color: 'text.secondary',
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em',
         }}
       >
         {label}
@@ -45,12 +44,12 @@ export default function IPOStats({ ipos, isLoading }: Props) {
     <Card variant="outlined">
       <Typography
         sx={{
+          fontFamily: FONT_STACK_DISPLAY,
+          fontWeight: 650,
+          fontSize: '0.9375rem',
+          letterSpacing: '-0.015em',
+          color: 'text.primary',
           p: '10px 16px',
-          color: 'text.secondary',
-          fontWeight: 700,
-          fontSize: '0.72rem',
-          letterSpacing: '0.06em',
-          textTransform: 'uppercase',
         }}
       >
         Overview
@@ -62,16 +61,16 @@ export default function IPOStats({ ipos, isLoading }: Props) {
       ) : (
         <Grid container spacing={2.5} sx={{ p: 2 }}>
           <Grid size={{ xs: 6, sm: 4, md: 2.4 }}>
-            <MetricItem label="Total IPOs" value={`${stats.total}`} />
+            <MetricItem label="Listings" value={`${stats.total}`} />
           </Grid>
           <Grid size={{ xs: 6, sm: 4, md: 2.4 }}>
-            <MetricItem label="Upcoming (today on)" value={`${stats.upcoming}`} color="#3b82f6" />
+            <MetricItem label="Still to list" value={`${stats.upcoming}`} color="#3b82f6" />
           </Grid>
           <Grid size={{ xs: 6, sm: 4, md: 2.4 }}>
-            <MetricItem label="Upcoming raise" value={fnShortenCurrency(stats.expectedRaise)} />
+            <MetricItem label="Raising" value={fnShortenCurrency(stats.expectedRaise)} />
           </Grid>
           <Grid size={{ xs: 6, sm: 4, md: 2.4 }}>
-            <MetricItem label="Priced This Week" value={`${stats.pricedThisWeek}`} color="var(--pd-up)" />
+            <MetricItem label="Priced this week" value={`${stats.pricedThisWeek}`} color="var(--pd-up)" />
           </Grid>
           <Grid size={{ xs: 6, sm: 4, md: 2.4 }}>
             <MetricItem

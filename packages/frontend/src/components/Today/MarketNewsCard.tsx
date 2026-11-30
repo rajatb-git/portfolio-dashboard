@@ -202,7 +202,7 @@ export default function MarketNewsCard() {
 
   return (
     <Panel
-      eyebrow="Market News"
+      title="Market news"
       icon="mdi:newspaper-variant-outline"
       flush
       dense
@@ -234,9 +234,7 @@ export default function MarketNewsCard() {
         <Tab
           value="holdings"
           label={
-            holdings.digest?.articles.length
-              ? `Your Holdings (${holdings.digest.articles.length})`
-              : 'Your Holdings'
+            holdings.digest?.articles.length ? `Your Holdings (${holdings.digest.articles.length})` : 'Your Holdings'
           }
         />
       </Tabs>

@@ -83,8 +83,8 @@ function RailItem({ item, expanded, active }: { item: NavItemConfig; expanded: b
           noWrap
           sx={{
             fontSize: expanded ? FONT_SIZE.sm : '0.6875rem',
-            fontWeight: active ? 650 : 500,
-            letterSpacing: expanded ? '-0.005em' : '0',
+            fontWeight: active ? 600 : 500,
+            letterSpacing: expanded ? '-0.005em' : '-0.01em',
             color: 'inherit',
             lineHeight: 1.2,
             maxWidth: '100%',

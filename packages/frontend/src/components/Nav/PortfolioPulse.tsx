@@ -11,27 +11,18 @@ import Delta from '@/components/ui/Delta';
 import { useSentiment } from '@/components/ui/useSentiment';
 import { useDashboardData } from '@/contexts/DashboardDataContext';
 import { fnCurrency, fnShortenCurrency } from '@/utils/formatNumber';
+import { portfolioDay } from '@/utils/portfolioDay';
 
 function usePortfolioDay() {
   const { dashboardData, isLoading } = useDashboardData();
-  return React.useMemo(() => {
-    let value = 0;
-    let dayGL = 0;
-    for (const h of dashboardData) {
-      value += h.marketValue || 0;
-      const pct = h.percentChange || 0;
-      if (h.marketValue && pct > -100) dayGL += h.marketValue - h.marketValue / (1 + pct / 100);
-    }
-    const base = value - dayGL;
-    return {
+  return React.useMemo(
+    () => ({
       isLoading: isLoading && dashboardData.length === 0,
       hasData: dashboardData.length > 0,
-      value,
-      dayGL,
-      // A fraction, as fnPercent expects.
-      dayPct: base > 0 ? dayGL / base : 0,
-    };
-  }, [dashboardData, isLoading]);
+      ...portfolioDay(dashboardData),
+    }),
+    [dashboardData, isLoading]
+  );
 }
 
 /**

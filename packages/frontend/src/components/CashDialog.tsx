@@ -1,3 +1,4 @@
+import { FONT_SIZE } from '@/components/ThemeRegistry/tokens';
 import {
   Box,
   Button,
@@ -121,10 +122,8 @@ export default function CashDialog({ open, account, accounts, onClose, onSaved }
               <Box>
                 <Typography
                   sx={{
-                    fontSize: '0.7rem',
+                    fontSize: FONT_SIZE.xs,
                     color: 'text.disabled',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
                     mb: 0.5,
                   }}
                 >
@@ -147,11 +146,7 @@ export default function CashDialog({ open, account, accounts, onClose, onSaved }
             )}
 
             <Box>
-              <Typography
-                sx={{ fontSize: '0.7rem', color: 'text.disabled', textTransform: 'uppercase', letterSpacing: '0.05em' }}
-              >
-                Current Balance
-              </Typography>
+              <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.disabled' }}>Current Balance</Typography>
               <Typography sx={{ fontSize: '1.2rem', fontWeight: 700 }}>
                 {fnCurrency(selected?.cashBalance ?? 0)}
               </Typography>

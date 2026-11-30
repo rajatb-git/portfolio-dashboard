@@ -99,7 +99,9 @@ Page titles are set large in the display face; a page's anchor figure (portfolio
 | Body, table cell | `FONT_SIZE.sm` 13px | 450–600 |
 | Caption, metadata | `FONT_SIZE.xs` 12px | 450 |
 
-11px is the floor, and only for uppercase labels with letter-spacing. Never put prose below 12px.
+12px is the floor for anything a user reads. Labels, table headers and section names are sentence case and quiet (`FONT_SIZE.xs`/`sm`, `text.secondary`), never tracked-out uppercase.
+
+A page leads with its subject in a hero card where it has one: the portfolio's value and history (Dashboard, `Dashboard/PortfolioHero`), the day's P&L (Today), the risk scorecard (Analytics), the ticker masthead (Research). Charts that only need a line use `ui/AreaTrend`, which draws in once and follows the pointer with a crosshair.
 
 ## Spacing, shape, elevation
 

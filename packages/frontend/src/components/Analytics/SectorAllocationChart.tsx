@@ -3,7 +3,7 @@ import { PieChart } from '@mui/x-charts/PieChart';
 
 import type { SectorAllocation } from '@/api/analytics';
 import { fnCurrency } from '@/utils/formatNumber';
-import { SERIES } from '@/components/ThemeRegistry/tokens';
+import { FONT_STACK_DISPLAY, SERIES } from '@/components/ThemeRegistry/tokens';
 
 // Sector/category hues deliberately exclude green and red: those two
 // colours already mean gain and loss everywhere else in the app.
@@ -21,15 +21,15 @@ export default function SectorAllocationChart({ sectors, isLoading }: Props) {
     <Card variant="outlined" sx={{ height: '100%' }}>
       <Typography
         sx={{
+          fontFamily: FONT_STACK_DISPLAY,
+          fontWeight: 650,
+          fontSize: '0.9375rem',
+          letterSpacing: '-0.015em',
+          color: 'text.primary',
           p: '10px 16px',
-          color: 'text.secondary',
-          fontWeight: 700,
-          fontSize: '0.72rem',
-          letterSpacing: '0.06em',
-          textTransform: 'uppercase',
         }}
       >
-        By Sector
+        By sector
       </Typography>
       <Divider />
 

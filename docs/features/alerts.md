@@ -16,9 +16,9 @@ Create alerts per symbol on the **Alerts** page. Four condition types:
 | **% from high** | The price falls `thresholdPercent` below the 52-week high |
 | **Cost basis** | The price crosses what the position actually cost you (only for symbols you hold) |
 
-The table shows each alert's trigger price, what it is measured from (the
-peak, the 52-week high or your cost basis) and how far the price still has to
-move to reach it.
+Each alert is a card showing the current price, the price it fires at, what
+that is measured from (the peak, the 52-week high or your cost basis), and a
+meter of how close the price is to firing, with how far it still has to move.
 
 Each alert records when it triggered, the last price seen and when it was last
 checked; the trigger clears itself when the condition stops holding, so an alert
@@ -95,7 +95,8 @@ be flushed manually.
 
 ## Notification history
 
-The **Notifications** page lists everything that fired, so you can see what
+The **Notifications** page lists everything that fired, newest first and
+grouped by day, so you can see what
 happened while you were away — and confirm a service is working before you
 trust it. Without MQTT set up nothing is sent, but alerts and reminders that
 fire are still recorded here as "Not sent — no channel", and the page says so.

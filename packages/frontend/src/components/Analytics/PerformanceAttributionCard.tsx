@@ -1,3 +1,4 @@
+import { FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import * as React from 'react';
 import {
   Box,
@@ -61,22 +62,17 @@ export default function PerformanceAttributionCard({ attribution, isLoading }: P
           <Iconify icon="tabler:chart-bar" width={16} sx={{ color: '#3b82f6' }} />
           <Typography
             sx={{
-              fontWeight: 700,
-              fontSize: '0.72rem',
-              color: 'text.secondary',
-              textTransform: 'uppercase',
-              letterSpacing: '0.06em',
+              fontFamily: FONT_STACK_DISPLAY,
+              fontWeight: 650,
+              fontSize: '0.9375rem',
+              letterSpacing: '-0.015em',
+              color: 'text.primary',
             }}
           >
-            Performance Attribution
+            What drove your return
           </Typography>
         </Stack>
-        <ToggleButtonGroup
-          size="small"
-          value={view}
-          exclusive
-          onChange={(_, v) => v && setView(v)}
-        >
+        <ToggleButtonGroup size="small" value={view} exclusive onChange={(_, v) => v && setView(v)}>
           <ToggleButton value="total" sx={{ px: 1.5, fontSize: '0.72rem' }}>
             All-Time
           </ToggleButton>
@@ -141,42 +137,34 @@ export default function PerformanceAttributionCard({ attribution, isLoading }: P
         </Stack>
       ) : !attribution || rows.length === 0 ? (
         <Stack sx={{ alignItems: 'center', p: 3 }}>
-          <Typography sx={{ color: 'text.disabled', fontSize: '0.82rem' }}>
-            No holdings data available.
-          </Typography>
+          <Typography sx={{ color: 'text.disabled', fontSize: '0.82rem' }}>No holdings data available.</Typography>
         </Stack>
       ) : (
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small">
             <TableHead>
               <TableRow>
-                {['Symbol', 'Weight', view === 'total' ? 'Contribution' : "Today's G/L", 'G/L %', 'Bar'].map(
-                  (h) => (
-                    <TableCell
-                      key={h}
-                      sx={{
-                        fontSize: '0.68rem',
-                        color: 'text.disabled',
-                        fontWeight: 700,
-                        py: 0.75,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {h}
-                    </TableCell>
-                  )
-                )}
+                {['Symbol', 'Weight', view === 'total' ? 'Contribution' : "Today's G/L", 'G/L %', 'Bar'].map((h) => (
+                  <TableCell
+                    key={h}
+                    sx={{
+                      fontSize: '0.68rem',
+                      color: 'text.disabled',
+                      fontWeight: 700,
+                      py: 0.75,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {h}
+                  </TableCell>
+                ))}
               </TableRow>
             </TableHead>
             <TableBody>
               {sorted.map((r) => {
                 const val = view === 'total' ? r.contributionToReturn : r.dayGL;
                 const glPct =
-                  view === 'total'
-                    ? r.totalGLPercent
-                    : r.marketValue > 0
-                      ? (r.dayGL / r.marketValue) * 100
-                      : 0;
+                  view === 'total' ? r.totalGLPercent : r.marketValue > 0 ? (r.dayGL / r.marketValue) * 100 : 0;
                 const isPos = val >= 0;
                 const barWidth = (Math.abs(val) / maxAbsContrib) * 100;
                 return (

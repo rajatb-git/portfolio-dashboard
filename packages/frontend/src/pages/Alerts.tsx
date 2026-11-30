@@ -1,3 +1,4 @@
+import { FONT_SIZE, FONT_STACK_DISPLAY, MOTION } from '@/components/ThemeRegistry/tokens';
 import {
   Box,
   Button,
@@ -11,11 +12,6 @@ import {
   IconButton,
   Skeleton,
   Stack,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableRow,
   Tooltip,
   Typography,
 } from '@mui/material';
@@ -27,6 +23,7 @@ import { toast } from 'react-toastify';
 import apis from '@/api';
 import AlertDialog, { type DraftAlert, EMPTY_DRAFT } from '@/components/Alerts/AlertDialog';
 import { Iconify } from '@/components/Iconify';
+import Delta from '@/components/ui/Delta';
 import PageHeader from '@/components/ui/PageHeader';
 import ToolbarButton from '@/components/ui/ToolbarButton';
 import { ALERT_CONDITION_LABELS, type IAlertStatus } from '@/models/AlertModel';
@@ -101,7 +98,7 @@ export default function Alerts() {
   const triggeredCount = statuses.filter((s) => s.triggered).length;
 
   return (
-    <Box sx={{ maxWidth: 1200 }}>
+    <Box>
       <PageHeader
         title="Alerts"
         subtitle={
@@ -133,14 +130,14 @@ export default function Alerts() {
           />
           <Typography
             sx={{
-              fontWeight: 700,
-              fontSize: '0.72rem',
-              color: 'text.secondary',
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
+              fontFamily: FONT_STACK_DISPLAY,
+              fontWeight: 650,
+              fontSize: '0.9375rem',
+              letterSpacing: '-0.015em',
+              color: 'text.primary',
             }}
           >
-            Price Alerts
+            Price alerts
           </Typography>
           {triggeredCount > 0 && (
             <Chip
@@ -174,125 +171,146 @@ export default function Alerts() {
             </Button>
           </Stack>
         ) : (
-          <Box sx={{ overflowX: 'auto' }}>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  {['Symbol', 'Current', 'Condition', 'Target', 'Status', ''].map((h) => (
-                    <TableCell key={h} sx={{ fontSize: '0.68rem', color: 'text.disabled', fontWeight: 700 }}>
-                      {h}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {statuses.map((a) => (
-                  <TableRow key={a.id} hover sx={{ '&:last-child td': { border: 0 } }}>
-                    <TableCell>
-                      <Stack
-                        direction="row"
-                        spacing={0.75}
-                        sx={{ alignItems: 'center', cursor: 'pointer' }}
+          <Box sx={{ p: 2, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 1.5 }}>
+            {statuses.map((a) => {
+              // How close the price is to firing, on a 0–20% scale: an alert 20% or
+              // more away reads as empty, one about to fire reads as nearly full.
+              const closeness = a.triggered
+                ? 1
+                : a.distancePercent == null
+                  ? 0
+                  : Math.max(0.03, 1 - Math.min(Math.abs(a.distancePercent), 20) / 20);
+              const near = !a.triggered && a.distancePercent != null && Math.abs(a.distancePercent) < 3;
+              const tone = a.triggered ? 'var(--pd-up)' : near ? 'var(--pd-warn)' : 'var(--pd-accent)';
+              return (
+                <Box
+                  key={a.id}
+                  sx={{
+                    position: 'relative',
+                    p: 2,
+                    borderRadius: '16px',
+                    border: '1px solid',
+                    borderColor: a.triggered ? 'var(--pd-up-border)' : 'divider',
+                    bgcolor: a.triggered ? 'var(--pd-up-bg)' : 'action.hover',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 1.5,
+                  }}
+                >
+                  <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography
+                        component="button"
+                        type="button"
                         onClick={() => navigate(`/research?searchText=${encodeURIComponent(a.symbol)}`)}
-                      >
-                        <Typography sx={{ fontSize: '0.82rem', fontWeight: 700 }}>{a.symbol}</Typography>
-                        <Chip
-                          label={a.type}
-                          size="small"
-                          sx={{ height: 16, fontSize: '0.58rem', textTransform: 'uppercase' }}
-                        />
-                      </Stack>
-                      {a.note && (
-                        <Typography sx={{ fontSize: '0.68rem', color: 'text.disabled' }} noWrap>
-                          {a.note}
-                        </Typography>
-                      )}
-                    </TableCell>
-                    <TableCell sx={{ fontSize: '0.82rem' }}>
-                      {a.currentPrice != null ? fnCurrency(a.currentPrice) : '—'}
-                      {a.percentChange != null && (
-                        <Typography
-                          component="span"
-                          sx={{
-                            fontSize: '0.68rem',
-                            ml: 0.5,
-                            color: a.percentChange >= 0 ? 'var(--pd-up)' : 'var(--pd-down)',
-                          }}
-                        >
-                          {a.percentChange >= 0 ? '+' : ''}
-                          {a.percentChange}%
-                        </Typography>
-                      )}
-                    </TableCell>
-                    <TableCell sx={{ fontSize: '0.78rem', color: 'text.secondary' }}>
-                      {a.condition === 'trailing_stop' || a.condition === 'pct_from_high'
-                        ? '≤'
-                        : a.direction === 'above'
-                          ? '≥'
-                          : '≤'}
-                    </TableCell>
-                    <TableCell sx={{ fontSize: '0.82rem' }}>
-                      {a.resolvedTarget != null ? fnCurrency(a.resolvedTarget) : '—'}
-                      {a.condition && a.condition !== 'price' && (
-                        <Typography sx={{ fontSize: '0.62rem', color: 'text.disabled' }} noWrap>
-                          {ALERT_CONDITION_LABELS[a.condition]}
-                          {a.condition === 'trailing_stop' && a.trailPercent ? ` · ${a.trailPercent}%` : ''}
-                          {a.condition === 'pct_from_high' && a.thresholdPercent ? ` · ${a.thresholdPercent}%` : ''}
-                        </Typography>
-                      )}
-                      {a.reference && (
-                        <Typography sx={{ fontSize: '0.62rem', color: 'text.disabled' }} noWrap>
-                          {a.reference.label} {fnCurrency(a.reference.value)}
-                        </Typography>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Chip
-                        label={a.triggered ? 'Triggered' : 'Watching'}
-                        size="small"
                         sx={{
-                          height: 20,
-                          fontSize: '0.65rem',
-                          fontWeight: 700,
-                          bgcolor: a.triggered ? 'var(--pd-up-bg)' : 'rgba(100,116,139,0.12)',
-                          color: a.triggered ? 'var(--pd-up)' : 'text.secondary',
-                          border: `1px solid ${a.triggered ? 'rgba(34,197,94,0.3)' : 'rgba(100,116,139,0.2)'}`,
+                          p: 0,
+                          border: 0,
+                          bgcolor: 'transparent',
+                          color: 'text.primary',
+                          cursor: 'pointer',
+                          fontFamily: FONT_STACK_DISPLAY,
+                          fontSize: '1.375rem',
+                          fontWeight: 750,
+                          letterSpacing: '-0.03em',
+                          lineHeight: 1.1,
+                          '&:hover': { textDecoration: 'underline' },
                         }}
-                      />
-                      {a.triggered ? (
-                        <Typography sx={{ fontSize: '0.62rem', color: 'text.disabled', mt: 0.25 }}>
-                          {a.triggeredAt
-                            ? moment(a.triggeredAt).fromNow()
-                            : 'Target reached — the monitor records it on its next check'}
-                        </Typography>
-                      ) : (
-                        a.distancePercent !== null && (
-                          <Typography sx={{ fontSize: '0.62rem', color: 'text.secondary', mt: 0.25 }}>
-                            {Math.abs(a.distancePercent).toFixed(2)}% {a.distancePercent >= 0 ? 'rise' : 'drop'} to go
-                          </Typography>
-                        )
-                      )}
-                    </TableCell>
-                    <TableCell align="right">
+                      >
+                        {a.symbol}
+                      </Typography>
+                      <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.secondary' }}>
+                        {a.conditionLabel || ALERT_CONDITION_LABELS[a.condition]}
+                        {a.type === 'crypto' ? ', crypto' : ''}
+                      </Typography>
+                    </Box>
+                    <Stack direction="row" sx={{ mr: -1, mt: -0.5 }}>
                       <Tooltip title="Edit">
-                        <IconButton size="small" onClick={() => openEdit(a)} sx={{ color: 'text.disabled' }}>
-                          <Iconify icon="mdi:pencil-outline" width={17} />
+                        <IconButton size="small" onClick={() => openEdit(a)} sx={{ color: 'text.secondary' }}>
+                          <Iconify icon="tabler:pencil" width={17} />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Delete">
                         <IconButton
                           size="small"
                           onClick={() => setDeleteTarget(a)}
-                          sx={{ color: 'text.disabled', '&:hover': { color: 'error.main' } }}
+                          sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}
                         >
-                          <Iconify icon="mdi:delete-outline" width={17} />
+                          <Iconify icon="tabler:trash" width={17} />
                         </IconButton>
                       </Tooltip>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    </Stack>
+                  </Stack>
+
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-end', gap: 1 }}>
+                    <Box>
+                      <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.secondary' }}>Now</Typography>
+                      <Typography data-numeric="" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>
+                        {a.currentPrice != null ? fnCurrency(a.currentPrice) : '—'}
+                      </Typography>
+                      {a.percentChange != null && <Delta value={a.percentChange / 100} size="micro" />}
+                    </Box>
+                    <Iconify
+                      icon={
+                        a.direction === 'above' && a.condition === 'price'
+                          ? 'tabler:arrow-up-right'
+                          : 'tabler:arrow-down-right'
+                      }
+                      width={18}
+                      sx={{ color: 'text.disabled', mb: 1 }}
+                      aria-hidden
+                    />
+                    <Box sx={{ textAlign: 'right' }}>
+                      <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.secondary' }}>Fires at</Typography>
+                      <Typography data-numeric="" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>
+                        {a.resolvedTarget != null ? fnCurrency(a.resolvedTarget) : '—'}
+                      </Typography>
+                      {a.reference && (
+                        <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.secondary' }} noWrap>
+                          {a.reference.label} {fnCurrency(a.reference.value)}
+                        </Typography>
+                      )}
+                    </Box>
+                  </Stack>
+
+                  <Box>
+                    <Box sx={{ height: 6, borderRadius: 3, bgcolor: 'action.hover', overflow: 'hidden' }}>
+                      <Box
+                        sx={{
+                          height: '100%',
+                          width: `${closeness * 100}%`,
+                          borderRadius: 3,
+                          bgcolor: tone,
+                          transition: `width 900ms ${MOTION.easeOut}`,
+                        }}
+                      />
+                    </Box>
+                    <Typography
+                      sx={{
+                        fontSize: FONT_SIZE.xs,
+                        mt: 0.75,
+                        color: a.triggered ? 'var(--pd-up)' : 'text.secondary',
+                        fontWeight: a.triggered ? 600 : 450,
+                      }}
+                    >
+                      {a.triggered
+                        ? a.triggeredAt
+                          ? `Triggered ${moment(a.triggeredAt).fromNow()}`
+                          : 'Target reached. The monitor records it on its next check.'
+                        : a.distancePercent != null
+                          ? `${Math.abs(a.distancePercent).toFixed(2)}% ${a.distancePercent >= 0 ? 'rise' : 'drop'} to go`
+                          : 'Waiting for a price'}
+                    </Typography>
+                  </Box>
+
+                  {a.note && (
+                    <Typography sx={{ fontSize: FONT_SIZE.sm, color: 'text.secondary', fontStyle: 'italic' }}>
+                      {a.note}
+                    </Typography>
+                  )}
+                </Box>
+              );
+            })}
           </Box>
         )}
       </Card>

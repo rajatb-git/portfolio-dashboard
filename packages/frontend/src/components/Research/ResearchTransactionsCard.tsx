@@ -17,7 +17,7 @@ import {
 } from '@mui/material';
 import moment from 'moment';
 
-import { FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
+import { FONT_SIZE, FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import { Iconify } from '@/components/Iconify';
 import { IAccount } from '@/models/AccountsModel';
 import { ITransaction } from '@/models/TransactionsModel';
@@ -105,11 +105,7 @@ export default function ResearchTransactionsCard({ transactions, accounts, isLoa
         <Box sx={{ flexGrow: 1 }} />
         {hasRealizedPnl && (
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'baseline' }}>
-            <Typography
-              sx={{ fontSize: '0.62rem', color: 'text.disabled', textTransform: 'uppercase', letterSpacing: '0.05em' }}
-            >
-              Realized
-            </Typography>
+            <Typography sx={{ fontSize: FONT_SIZE.xs, color: 'text.disabled' }}>Realized</Typography>
             <Typography
               sx={{
                 fontSize: '0.82rem',
@@ -145,10 +141,8 @@ export default function ResearchTransactionsCard({ transactions, accounts, isLoa
                     <TableCell
                       key={h}
                       sx={{
-                        fontSize: '0.68rem',
+                        fontSize: FONT_SIZE.xs,
                         color: 'text.disabled',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.05em',
                         borderBottom: '1px solid',
                         borderColor: 'divider',
                       }}
