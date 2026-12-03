@@ -34,7 +34,7 @@
     "koa-helmet": "^9.0.0",
     "moment": "^2.31.0",
     "mongodb": "^7.9.1",
-    "mqtt": "^5.16.0",
+    "mqtt": "^5.17.0",
     "unzipper": "^0.12.5",
     "winston": "^3.19.0",
     "winston-transport": "^4.9.0"
