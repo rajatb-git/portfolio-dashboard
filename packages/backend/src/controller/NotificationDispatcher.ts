@@ -383,6 +383,9 @@ async function deliver(input: DeliverInput): Promise<boolean> {
 
   const gate = quietHoursService.gate(kind, severityPercent);
 
+  // Held or dropped, quiet hours has dealt with it, so this reports true: the
+  // services that retry undelivered items would otherwise offer the same item
+  // every cycle, and each offer would be held again and counted in the digest.
   if (gate !== 'send') {
     if (gate === 'hold') {
       await quietHoursService.hold({ kind, symbol, title, message, topic: resolvedTopic });
@@ -393,7 +396,7 @@ async function deliver(input: DeliverInput): Promise<boolean> {
       message: `Quiet hours ${gate === 'hold' ? 'held' : 'dropped'} ${kind} notification${symbol ? ` for ${symbol}` : ''}`,
     });
     await safeRecord({ kind, symbol, title, message, topic: resolvedTopic, delivered: false, suppressed: true });
-    return false;
+    return true;
   }
 
   let ok = false;

@@ -1,6 +1,6 @@
 import { getJobState, setJobState } from '../models/JobRunStateModel';
 import { DEFAULT_MOVE_ALERT_CONFIG, type IMoveAlertConfig } from '../models/MoveAlertConfigModel';
-import { etDateAndMinutes, isStockMarketOpen } from '../utils/marketCalendar';
+import { etDateAndMinutes, isStockMarketOpen, mostRecentTradingDay } from '../utils/marketCalendar';
 import { PersistentInterval } from '../utils/PersistentInterval';
 import { logger } from '../utils/winston';
 import { buildDailyRecap, type HoldingMovement } from './DailyRecapController';
@@ -29,10 +29,12 @@ type Observations = Record<string, SymbolTrack>;
 // neither is tied to the equity session being open.
 type EvalScope = { stocks: boolean; crypto: boolean };
 
-// The ET trading date. Level bookkeeping rolls with the market day, not UTC —
-// a UTC rollover lands at 8pm ET and would re-announce the same day's move
-// during the after-hours checks.
-const today = (): string => etDateAndMinutes().dateStr;
+// The session a move belongs to. A stock's day change keeps showing the last
+// regular session until the next one opens, so its levels roll with the trading
+// day: a calendar rollover at midnight (or over a weekend) would re-announce the
+// previous session's move overnight. Crypto's change is a rolling 24h figure, so
+// it keeps the ET calendar day.
+const sessionDate = (crypto: boolean): string => (crypto ? etDateAndMinutes().dateStr : mostRecentTradingDay());
 
 class MoveAlertService {
   private readonly scheduler = new PersistentInterval('move_alert');
@@ -44,22 +46,22 @@ class MoveAlertService {
     return { stocks: this.config.includeAfterHours, crypto: this.config.cryptoAlwaysOn };
   }
 
-  // The move size last announced for this key today, or 0 if none. The stored
-  // date stamp makes the level reset itself on the next calendar day.
-  private async getNotifiedLevel(key: string): Promise<number> {
+  // The move size last announced for this key in `date`'s session, or 0 if none.
+  // The stored date stamp makes the level reset itself when the session rolls.
+  private async getNotifiedLevel(key: string, date: string): Promise<number> {
     try {
       const raw = await getJobState(`${LEVEL_KEY_PREFIX}${key}`);
       if (!raw) return 0;
-      const [date, level] = raw.split(':');
-      return date === today() ? Number(level) || 0 : 0;
+      const [stored, level] = raw.split(':');
+      return stored === date ? Number(level) || 0 : 0;
     } catch {
       return 0;
     }
   }
 
-  private async setNotifiedLevel(key: string, level: number): Promise<void> {
+  private async setNotifiedLevel(key: string, date: string, level: number): Promise<void> {
     try {
-      await setJobState(`${LEVEL_KEY_PREFIX}${key}`, `${today()}:${level}`);
+      await setJobState(`${LEVEL_KEY_PREFIX}${key}`, `${date}:${level}`);
     } catch (err: any) {
       logger.log({ level: 'error', label: LABEL, message: `Failed to persist level for ${key}: ${err.message}` });
     }
@@ -82,15 +84,17 @@ class MoveAlertService {
   private async checkThreshold(
     scope: 'holding' | 'portfolio',
     percentChange: number,
+    crypto: boolean,
     symbol?: string
   ): Promise<void> {
     const level = this.levelFor(percentChange);
     if (level === null) return;
 
     const key = `${symbol ?? 'portfolio'}:${percentChange >= 0 ? 'up' : 'down'}`;
-    if (level <= (await this.getNotifiedLevel(key))) return;
+    const date = sessionDate(crypto);
+    if (level <= (await this.getNotifiedLevel(key, date))) return;
 
-    await this.setNotifiedLevel(key, level);
+    await this.setNotifiedLevel(key, date, level);
     const payload = buildMoveAlertPayload(scope, percentChange, this.config.thresholdPercent, symbol);
     logger.log({ level: 'info', label: LABEL, message: `MOVE ALERT — ${payload.message}` });
     void dispatchMoveAlert(payload);
@@ -115,8 +119,7 @@ class MoveAlertService {
       if (!live || live.price <= 0) continue;
 
       const existing = observations[holding.symbol];
-      const track: SymbolTrack =
-        existing && existing.d === dateStr ? existing : { d: dateStr, pts: [], cd: 0 };
+      const track: SymbolTrack = existing && existing.d === dateStr ? existing : { d: dateStr, pts: [], cd: 0 };
 
       track.pts = track.pts.filter(([t]) => now - t <= windowMs);
       track.pts.push([now, live.price]);
@@ -178,11 +181,11 @@ class MoveAlertService {
       // The portfolio total is priced off the equity session's previous close, so
       // it is only meaningful while stocks are in scope.
       if (scope.stocks) {
-        await this.checkThreshold('portfolio', recap.totalDayGLPercent);
+        await this.checkThreshold('portfolio', recap.totalDayGLPercent, false);
       }
 
       for (const holding of eligible) {
-        await this.checkThreshold('holding', holding.percentChange, holding.symbol);
+        await this.checkThreshold('holding', holding.percentChange, holding.type === 'crypto', holding.symbol);
       }
 
       const observations = await this.loadObservations();
