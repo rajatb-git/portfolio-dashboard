@@ -1,9 +1,6 @@
 import { HeldNotificationDBModel, type IHeldNotification } from '../models/HeldNotificationModel';
-import {
-  DEFAULT_QUIET_HOURS_CONFIG,
-  type IQuietHoursConfig,
-} from '../models/QuietHoursConfigModel';
 import { type NotificationKind, recordNotification } from '../models/NotificationHistoryModel';
+import { DEFAULT_QUIET_HOURS_CONFIG, type IQuietHoursConfig } from '../models/QuietHoursConfigModel';
 import { etDateAndMinutes } from '../utils/marketCalendar';
 import { logger } from '../utils/winston';
 import { mqttPublisher } from './MqttPublisher';
@@ -75,7 +72,9 @@ class QuietHoursService {
     }
   }
 
-  // Drain everything parked during the window into one summary message.
+  // Drain everything parked during the window into one summary per topic, so a
+  // kind the user routes elsewhere (news has its own topic) is summarised on that
+  // topic rather than counted in the main alerts digest.
   async flush(): Promise<number> {
     let held: Array<IHeldNotification & { id: string }>;
     try {
@@ -85,8 +84,21 @@ class QuietHoursService {
       logger.log({ level: 'error', label: LABEL, message: `Failed to read held notifications: ${err.message}` });
       return 0;
     }
-    if (held.length === 0) return 0;
 
+    const byTopic = new Map<string, Array<IHeldNotification & { id: string }>>();
+    for (const item of held) {
+      const topic = item.topic || this.digestTopic;
+      byTopic.set(topic, [...(byTopic.get(topic) ?? []), item]);
+    }
+
+    let flushed = 0;
+    for (const [topic, items] of byTopic) {
+      if (await this.flushTopic(topic, items)) flushed += items.length;
+    }
+    return flushed;
+  }
+
+  private async flushTopic(topic: string, held: Array<IHeldNotification & { id: string }>): Promise<boolean> {
     const byKind = new Map<string, number>();
     for (const item of held) byKind.set(item.kind, (byKind.get(item.kind) ?? 0) + 1);
     const breakdown = [...byKind.entries()].map(([kind, count]) => `${count} ${kind}`).join(', ');
@@ -100,14 +112,14 @@ class QuietHoursService {
       items: held.map(({ kind, symbol, title, message, heldAt }) => ({ kind, symbol, title, message, heldAt })),
     };
 
-    const ok = await mqttPublisher.publish(JSON.stringify(payload), this.digestTopic);
+    const ok = await mqttPublisher.publish(JSON.stringify(payload), topic);
     try {
       await recordNotification({
         kind: 'digest',
         symbol: '',
         title: payload.title,
         message: payload.message,
-        topic: this.digestTopic,
+        topic,
         delivered: ok,
         suppressed: false,
       });
@@ -118,8 +130,12 @@ class QuietHoursService {
     // Only clear the queue once the digest is actually on the broker, so a
     // failed publish retries on the next tick instead of losing the backlog.
     if (!ok) {
-      logger.log({ level: 'warn', label: LABEL, message: `Digest publish failed — keeping ${held.length} held` });
-      return 0;
+      logger.log({
+        level: 'warn',
+        label: LABEL,
+        message: `Digest publish to ${topic} failed — keeping ${held.length} held`,
+      });
+      return false;
     }
 
     try {
@@ -129,8 +145,12 @@ class QuietHoursService {
       logger.log({ level: 'error', label: LABEL, message: `Failed to clear held notifications: ${err.message}` });
     }
 
-    logger.log({ level: 'info', label: LABEL, message: `Flushed digest of ${held.length} notification(s)` });
-    return held.length;
+    logger.log({
+      level: 'info',
+      label: LABEL,
+      message: `Flushed digest of ${held.length} notification(s) to ${topic}`,
+    });
+    return true;
   }
 
   private tick(): void {
