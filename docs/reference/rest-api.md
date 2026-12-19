@@ -25,7 +25,7 @@ in [Error handling](/internals/error-handling).
 **Authentication** is off unless you enable the
 [app lock](/features/demo-mode-and-lock). When it is on, every request needs
 `Authorization: Bearer <token>` from `POST /auth/unlock`; `/health`, `/auth/*`
-and `GET /settings/lock` stay open.
+and `GET /settings/lock` stay open. `/mcp` checks its own access key instead.
 
 **Response headers** include `X-Response-Time` on every request.
 
@@ -208,6 +208,15 @@ where `rows` hold the file's raw values (`symbol`, `name`, `qty`, `price`,
 | `GET` | `/logs/:file` | Read a log — `combined` or `error` only (allowlisted) |
 | `DELETE` | `/logs/:file` | Clear a log |
 
+## MCP
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/mcp` | MCP server (Streamable HTTP, stateless) for your own agents. Needs `Authorization: Bearer <MCP access key>`. `403` while it's off, `401` for a missing or wrong key |
+
+It offers the same tools as the in-app agent chat (`controller/agentTools.ts`), and they run
+without asking. `GET /mcp` answers `405`.
+
 ## Settings
 
 ### Data
@@ -234,6 +243,8 @@ where `rows` hold the file's raw values (`symbol`, `name`, `qty`, `price`,
 | Method | Path | Description |
 |---|---|---|
 | `GET`/`POST` | `/settings/ai-config` | Provider, model and keys |
+| `GET`/`POST` | `/settings/mcp` | Read / turn on or off the MCP server (`{ enabled }`). Turning it on needs a key |
+| `POST` | `/settings/mcp/key` | Make a new MCP access key, replacing the old one. The response is the only place the key appears |
 
 ### Notification services
 

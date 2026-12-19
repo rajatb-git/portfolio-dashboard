@@ -13,6 +13,7 @@ import {
 } from '../models/IpoAnnouncementConfigModel';
 import { getIpoReminderConfig, IIpoReminderConfig, saveIpoReminderConfig, VALID_DAYS_BEFORE } from '../models/IpoReminderConfigModel';
 import { getLockStatus, setLockConfig } from '../models/LockConfigModel';
+import { generateMcpKey, getMcpStatus, setMcpEnabled } from '../models/McpConfigModel';
 import { getMoveAlertConfig, IMoveAlertConfig, saveMoveAlertConfig } from '../models/MoveAlertConfigModel';
 import { getNewsWatchConfig, INewsWatchConfig, saveNewsWatchConfig } from '../models/NewsWatchConfigModel';
 import { getQuietHoursConfig, IQuietHoursConfig, saveQuietHoursConfig } from '../models/QuietHoursConfigModel';
@@ -341,6 +342,50 @@ export const SettingsRouter = () => {
       logger.log({ level: 'error', message: error.message, label: 'lock save' });
       ctx.status = 500;
       ctx.body = errorBody('Failed to save lock settings', error.message);
+    }
+  });
+
+  router.get('/settings/mcp', async (ctx) => {
+    try {
+      ctx.body = await getMcpStatus();
+      ctx.status = 200;
+    } catch (error: any) {
+      logger.log({ level: 'error', message: error.message, label: 'mcp config get' });
+      ctx.status = 500;
+      ctx.body = errorBody('Failed to get MCP settings', error.message);
+    }
+  });
+
+  router.post('/settings/mcp', async (ctx) => {
+    const body = (ctx.request.body || {}) as { enabled?: unknown };
+    if (typeof body.enabled !== 'boolean') {
+      ctx.status = 400;
+      ctx.body = errorBody('Invalid request', '"enabled" boolean is required');
+      return;
+    }
+    try {
+      if (body.enabled && !(await getMcpStatus()).hasKey) {
+        ctx.status = 400;
+        ctx.body = errorBody('No access key', 'Generate an access key before turning the MCP server on');
+        return;
+      }
+      ctx.body = await setMcpEnabled(body.enabled);
+      ctx.status = 200;
+    } catch (error: any) {
+      logger.log({ level: 'error', message: error.message, label: 'mcp config save' });
+      ctx.status = 500;
+      ctx.body = errorBody('Failed to save MCP settings', error.message);
+    }
+  });
+
+  router.post('/settings/mcp/key', async (ctx) => {
+    try {
+      ctx.body = await generateMcpKey();
+      ctx.status = 200;
+    } catch (error: any) {
+      logger.log({ level: 'error', message: error.message, label: 'mcp key' });
+      ctx.status = 500;
+      ctx.body = errorBody('Failed to generate an MCP access key', error.message);
     }
   });
 

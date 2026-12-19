@@ -1,6 +1,6 @@
 {
   "name": "@portfolio/backend",
-  "version": "5.8.1",
+  "version": "5.9.0",
   "description": "",
   "main": "dist",
   "scripts": {
@@ -25,6 +25,7 @@
     "@google/genai": "^3.3.0",
     "@koa/cors": "^5.0.0",
     "@koa/router": "^15.7.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "archiver": "^8.0.0",
     "axios": "^1.20.0",
     "dotenv": "^18.0.3",

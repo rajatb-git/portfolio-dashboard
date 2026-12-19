@@ -8,19 +8,22 @@ import type { OllamaTool, OllamaToolCall } from '../aiProviders/ollamaProvider';
 // instead, so the common reads each get a tool of their own. call_api stays
 // as the fallback for everything else.
 
-export const BLOCKED_PATHS = [/^\/agent\//, /^\/debug\//, /^\/settings\/db\/import/];
+// /settings/mcp is blocked so an agent holding the MCP key can't rotate it or turn the server off.
+export const BLOCKED_PATHS = [/^\/agent\//, /^\/debug\//, /^\/settings\/db\/import/, /^\/mcp/, /^\/settings\/mcp/];
 
 const PENDING_RETRY_MS = 2_000;
 const PENDING_MAX_WAIT_MS = 20_000;
 const MAX_ROWS = 40;
 
-type ToolContext = { limit: number; authorization?: string };
+export type ToolContext = { limit: number; authorization?: string };
 type Args = Record<string, unknown>;
 type ToolSpec = {
   name: string;
   description: string;
-  parameters?: Record<string, { type: string; description: string; enum?: string[] }>;
+  parameters?: Record<string, { type: string; description: string; enum?: string[]; items?: object }>;
   required?: string[];
+  /** Changes the user's data, so the in-app chat asks before running it. */
+  write?: true;
   run: (args: Args, ctx: ToolContext) => Promise<string>;
 };
 
@@ -94,6 +97,15 @@ async function getData<T>(path: string, ctx: ToolContext): Promise<T> {
   if (response.status === 202) {
     throw new ToolError(`${path} is still loading market data. Say it isn't available yet; don't ask again now.`);
   }
+  if (response.status >= 400) {
+    const message = (response.data as { message?: string })?.message ?? response.text.slice(0, 300);
+    throw new ToolError(`the app answered ${response.status}: ${message}`);
+  }
+  return response.data as T;
+}
+
+async function sendData<T>(method: string, path: string, ctx: ToolContext, body?: unknown): Promise<T> {
+  const response = await backend(method, path, ctx, body);
   if (response.status >= 400) {
     const message = (response.data as { message?: string })?.message ?? response.text.slice(0, 300);
     throw new ToolError(`the app answered ${response.status}: ${message}`);
@@ -431,7 +443,58 @@ async function webSearch(args: Args): Promise<string> {
   return results.length ? results.join('\n\n') : `No results for "${query}".`;
 }
 
+// The write tools take an account by its name or id. With only one account it can be left out.
+async function findAccount(args: Args, ctx: ToolContext): Promise<Account> {
+  const accounts = await getData<Account[]>('/accounts', ctx);
+  const wanted = str(args.account).toLowerCase();
+  if (!wanted && accounts.length === 1) return accounts[0];
+  const account = accounts.find((a) => a.id.toLowerCase() === wanted || a.name.toLowerCase() === wanted);
+  if (!account) {
+    throw new ToolError(`say which account to use: ${accounts.map((a) => a.name).join(', ')}`);
+  }
+  return account;
+}
+
+async function recordTrade(action: 'buy' | 'sell', args: Args, ctx: ToolContext): Promise<string> {
+  const account = await findAccount(args, ctx);
+  const holding = await sendData('POST', `/holdings/${action}`, ctx, {
+    accountId: account.id,
+    symbol: symbolArg(args),
+    qty: Number(args.qty),
+    averagePrice: Number(args.price),
+    type: args.type || 'stock',
+    name: args.name || undefined,
+    date: args.date || undefined,
+    lotMethod: args.lotMethod || undefined,
+  });
+  return asJson({ recorded: action, account: account.name, holdingAfter: holding }, ctx);
+}
+
 const SYMBOL = { type: 'string', description: 'Ticker symbol, e.g. AAPL or BTC' };
+const ACCOUNT = { type: 'string', description: 'Account name or id from get_accounts' };
+const DATE = { type: 'string', description: 'Date, YYYY-MM-DD; defaults to today' };
+const STOCK_OR_CRYPTO = { type: 'string', description: 'stock or crypto (default stock)', enum: ['stock', 'crypto'] };
+const LOT_METHOD = {
+  type: 'string',
+  description: 'Which tax lots a sell uses up (default fifo)',
+  enum: ['fifo', 'lifo', 'hifo', 'taxOptimal'],
+};
+const ALERT_ID = { type: 'string', description: 'Alert id from get_alerts' };
+const ALERT_FIELDS = {
+  symbol: SYMBOL,
+  type: STOCK_OR_CRYPTO,
+  condition: {
+    type: 'string',
+    description:
+      'price: a fixed targetPrice (default); trailing_stop: a drop of trailPercent from the peak; pct_from_high: thresholdPercent below the 52-week high; cost_basis: the price crossing what the position cost',
+    enum: ['price', 'trailing_stop', 'pct_from_high', 'cost_basis'],
+  },
+  direction: { type: 'string', description: 'Fire when the price goes above or below', enum: ['above', 'below'] },
+  targetPrice: { type: 'number', description: 'For condition price' },
+  trailPercent: { type: 'number', description: 'For condition trailing_stop' },
+  thresholdPercent: { type: 'number', description: 'For condition pct_from_high' },
+  note: { type: 'string', description: 'Optional note shown with the alert' },
+};
 
 const SPECS: ToolSpec[] = [
   {
@@ -518,7 +581,7 @@ const SPECS: ToolSpec[] = [
   },
   {
     name: 'get_alerts',
-    description: "The user's price alerts, what each measures from, and how far it is from triggering.",
+    description: "The user's price alerts with their ids, what each measures from, and how far it is from triggering.",
     run: passThrough(() => '/alerts/status'),
   },
   {
@@ -561,6 +624,195 @@ const SPECS: ToolSpec[] = [
     },
   },
   {
+    name: 'get_note',
+    description: "The user's own note on a symbol.",
+    parameters: { symbol: SYMBOL },
+    required: ['symbol'],
+    run: passThrough((a) => `/notes/${encodeURIComponent(symbolArg(a))}`),
+  },
+  {
+    name: 'get_ipo_calendar',
+    description: 'Upcoming and recent IPOs, and which ones the user watches. Public market data.',
+    run: passThrough(() => '/live/ipos'),
+  },
+  {
+    name: 'simulate_trade',
+    description:
+      'Preview a buy or sell without recording it: the tax lots a sell would use, the realized gain or loss, estimated tax and the position afterwards.',
+    parameters: {
+      action: { type: 'string', description: 'buy or sell', enum: ['buy', 'sell'] },
+      account: ACCOUNT,
+      symbol: SYMBOL,
+      qty: { type: 'number', description: 'Number of shares or coins' },
+      price: { type: 'number', description: 'Price per share; defaults to the live price' },
+      lotMethod: LOT_METHOD,
+    },
+    required: ['action', 'symbol', 'qty'],
+    run: async (a, ctx) => {
+      const account = await findAccount(a, ctx);
+      const simulation = await sendData('POST', '/holdings/simulate', ctx, {
+        action: str(a.action).toLowerCase(),
+        accountId: account.id,
+        symbol: symbolArg(a),
+        qty: a.qty,
+        price: a.price || undefined,
+        lotMethod: a.lotMethod || undefined,
+      });
+      return asJson({ currency: 'USD', account: account.name, simulation }, ctx);
+    },
+  },
+  {
+    name: 'record_buy',
+    description: "Record a buy the user made. Adds a tax lot and takes the cost out of the account's cash.",
+    parameters: {
+      account: ACCOUNT,
+      symbol: SYMBOL,
+      qty: { type: 'number', description: 'Number of shares or coins bought' },
+      price: { type: 'number', description: 'Price paid per share or coin' },
+      type: STOCK_OR_CRYPTO,
+      name: { type: 'string', description: 'Company or coin name, for a symbol not held yet' },
+      date: DATE,
+    },
+    required: ['symbol', 'qty', 'price'],
+    write: true,
+    run: (a, ctx) => recordTrade('buy', a, ctx),
+  },
+  {
+    name: 'record_sell',
+    description:
+      "Record a sell the user made. Uses up tax lots, books the gain or loss and adds the proceeds to the account's cash.",
+    parameters: {
+      account: ACCOUNT,
+      symbol: SYMBOL,
+      qty: { type: 'number', description: 'Number of shares or coins sold' },
+      price: { type: 'number', description: 'Price received per share or coin' },
+      date: DATE,
+      lotMethod: LOT_METHOD,
+    },
+    required: ['symbol', 'qty', 'price'],
+    write: true,
+    run: (a, ctx) => recordTrade('sell', a, ctx),
+  },
+  {
+    name: 'record_cash',
+    description: "Record a deposit, a withdrawal or a dividend in an account's cash balance.",
+    parameters: {
+      account: ACCOUNT,
+      action: {
+        type: 'string',
+        description: 'deposit, withdraw or dividend',
+        enum: ['deposit', 'withdraw', 'dividend'],
+      },
+      amount: { type: 'number', description: 'Amount in US dollars' },
+      symbol: { type: 'string', description: 'For a dividend: the symbol that paid it' },
+      date: DATE,
+    },
+    required: ['action', 'amount'],
+    write: true,
+    run: async (a, ctx) => {
+      const account = await findAccount(a, ctx);
+      const result = await sendData('POST', `/accounts/${encodeURIComponent(account.id)}/cash`, ctx, {
+        action: str(a.action).toLowerCase(),
+        amount: Number(a.amount),
+        symbol: symbolArg(a) || undefined,
+        date: a.date || undefined,
+      });
+      return asJson({ currency: 'USD', account: account.name, result }, ctx);
+    },
+  },
+  {
+    name: 'create_alert',
+    description: 'Create a price alert on a symbol.',
+    parameters: ALERT_FIELDS,
+    required: ['symbol', 'direction'],
+    write: true,
+    run: async (a, ctx) =>
+      asJson(await sendData('PUT', '/alerts', ctx, { type: 'stock', condition: 'price', ...a }), ctx),
+  },
+  {
+    name: 'update_alert',
+    description: 'Change an alert. Pass its id from get_alerts and only the fields to change.',
+    parameters: { id: ALERT_ID, ...ALERT_FIELDS },
+    required: ['id'],
+    write: true,
+    run: async (a, ctx) => {
+      const id = str(a.id);
+      const alerts = await getData<Array<{ id: string }>>('/alerts', ctx);
+      const existing = alerts.find((alert) => alert.id === id);
+      if (!existing) throw new ToolError(`there is no alert with id "${id}". get_alerts lists the ids.`);
+      // The route replaces the whole alert, so send the current fields with the changes on top.
+      return asJson(await sendData('POST', `/alerts/${encodeURIComponent(id)}`, ctx, { ...existing, ...a }), ctx);
+    },
+  },
+  {
+    name: 'delete_alert',
+    description: 'Delete an alert by its id from get_alerts.',
+    parameters: { id: ALERT_ID },
+    required: ['id'],
+    write: true,
+    run: async (a, ctx) => asJson(await sendData('DELETE', `/alerts/${encodeURIComponent(str(a.id))}`, ctx), ctx),
+  },
+  {
+    name: 'save_note',
+    description:
+      "Replace the user's note on a symbol. To add to it, read it with get_note first. Empty text deletes the note.",
+    parameters: { symbol: SYMBOL, text: { type: 'string', description: 'The whole new note' } },
+    required: ['symbol', 'text'],
+    write: true,
+    run: async (a, ctx) =>
+      asJson(
+        await sendData('POST', `/notes/${encodeURIComponent(symbolArg(a))}`, ctx, { body: String(a.text ?? '') }),
+        ctx
+      ),
+  },
+  {
+    name: 'set_rebalance_targets',
+    description:
+      'Replace the whole target allocation that get_rebalance_plan works from. Percents must add up to 100; an empty list clears it.',
+    parameters: {
+      targets: {
+        type: 'array',
+        description: 'Every target, e.g. [{"symbol":"VTI","targetPercent":60},{"symbol":"BND","targetPercent":40}]',
+        items: {
+          type: 'object',
+          properties: { symbol: { type: 'string' }, targetPercent: { type: 'number' } },
+          required: ['symbol', 'targetPercent'],
+        },
+      },
+    },
+    required: ['targets'],
+    write: true,
+    run: async (a, ctx) => asJson(await sendData('POST', '/rebalance/targets', ctx, { targets: a.targets }), ctx),
+  },
+  {
+    name: 'watch_ipo',
+    description: 'Watch an upcoming IPO from get_ipo_calendar, so the app reminds the user before it lists.',
+    parameters: {
+      symbol: SYMBOL,
+      name: { type: 'string', description: 'Company name, as in get_ipo_calendar' },
+      date: { type: 'string', description: 'IPO date, YYYY-MM-DD, as in get_ipo_calendar' },
+    },
+    required: ['symbol', 'name', 'date'],
+    write: true,
+    run: async (a, ctx) =>
+      asJson(
+        await sendData('PUT', `/live/ipos/${encodeURIComponent(symbolArg(a))}/watch`, ctx, {
+          name: a.name,
+          date: a.date,
+        }),
+        ctx
+      ),
+  },
+  {
+    name: 'unwatch_ipo',
+    description: 'Stop watching an IPO.',
+    parameters: { symbol: SYMBOL },
+    required: ['symbol'],
+    write: true,
+    run: async (a, ctx) =>
+      asJson(await sendData('DELETE', `/live/ipos/${encodeURIComponent(symbolArg(a))}/watch`, ctx), ctx),
+  },
+  {
     name: 'call_api',
     description:
       'Call any other Portfolio Dashboard route listed in the system prompt, by path (for example /analytics/correlation). Use the named tools first. GET runs immediately; any other method changes data and waits for the user to approve it.',
@@ -599,7 +851,8 @@ export const AGENT_TOOLS: OllamaTool[] = SPECS.map((spec) => ({
 }));
 
 export function needsApproval(call: OllamaToolCall): boolean {
-  return call.function.name === 'call_api' && str(call.function.arguments?.method).toUpperCase() !== 'GET';
+  if (call.function.name === 'call_api') return str(call.function.arguments?.method).toUpperCase() !== 'GET';
+  return SPECS.find((s) => s.name === call.function.name)?.write === true;
 }
 
 export async function runAgentTool(call: OllamaToolCall, ctx: ToolContext): Promise<string> {
