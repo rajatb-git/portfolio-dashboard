@@ -229,7 +229,8 @@ function ToolStep({
 function ApprovalCard({ call, onRespond }: { call: AgentToolCall; onRespond: (approve: boolean) => void }) {
   const theme = useTheme();
   const accent = DATA_ACCENT[theme.palette.mode];
-  const body = call.function.arguments?.body;
+  // call_api's label already shows the method and path, so only its body is listed.
+  const details = call.function.name === 'call_api' ? call.function.arguments?.body : call.function.arguments;
   return (
     <Box
       role="alertdialog"
@@ -243,7 +244,7 @@ function ApprovalCard({ call, onRespond }: { call: AgentToolCall; onRespond: (ap
       <Typography sx={{ fontFamily: FONT_STACK_MONO, fontSize: FONT_SIZE.xs, wordBreak: 'break-all' }}>
         {describeCall(call).label}
       </Typography>
-      {body !== undefined && (
+      {details !== undefined && (
         <Box
           component="pre"
           sx={{
@@ -260,7 +261,7 @@ function ApprovalCard({ call, onRespond }: { call: AgentToolCall; onRespond: (ap
             borderRadius: `${RADIUS.sm}px`,
           }}
         >
-          {JSON.stringify(body, null, 2)}
+          {JSON.stringify(details, null, 2)}
         </Box>
       )}
       <Stack direction="row" sx={{ justifyContent: 'flex-end', gap: 1, mt: 1.5 }}>

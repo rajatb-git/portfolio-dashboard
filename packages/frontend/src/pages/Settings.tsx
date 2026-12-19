@@ -1,5 +1,6 @@
 import { FONT_STACK_DISPLAY } from '@/components/ThemeRegistry/tokens';
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -12,6 +13,7 @@ import {
   IconButton,
   MenuItem,
   Select,
+  Skeleton,
   Stack,
   Switch,
   Tab,
@@ -24,6 +26,7 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import moment from 'moment';
 import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -37,6 +40,7 @@ import type {
   IpoAnnouncementConfig,
   IpoReminderConfig,
   LockStatus,
+  McpStatus,
   MoveAlertConfig,
   NewsWatchConfig,
   NotificationConfig,
@@ -191,6 +195,18 @@ const CATEGORIES = [
 
 type CategoryId = (typeof CATEGORIES)[number]['id'];
 
+function copyText(text: string, what: string) {
+  // The browser only allows copying on https or localhost.
+  if (!navigator.clipboard) {
+    toast.error(`Copying isn't allowed on this connection. Select the ${what} and copy it yourself.`);
+    return;
+  }
+  navigator.clipboard
+    .writeText(text)
+    .then(() => toast.success(`Copied the ${what}`))
+    .catch((err) => toast.error(err?.message || `Couldn't copy the ${what}`));
+}
+
 export default function Settings() {
   const { mode, setMode, density, setDensity } = useThemeMode();
   const { refreshStatus } = useAuth();
@@ -225,6 +241,16 @@ export default function Settings() {
   const [lockNewCode, setLockNewCode] = React.useState('');
   const [lockConfirmCode, setLockConfirmCode] = React.useState('');
   const [savingLock, setSavingLock] = React.useState(false);
+
+  const [savedMcp, setSavedMcp] = React.useState<McpStatus | null>(null);
+  const [draftMcp, setDraftMcp] = React.useState({ enabled: false });
+  const [mcpLoadFailed, setMcpLoadFailed] = React.useState(false);
+  const [savingMcp, setSavingMcp] = React.useState(false);
+  const [generatingMcpKey, setGeneratingMcpKey] = React.useState(false);
+  const [confirmNewMcpKey, setConfirmNewMcpKey] = React.useState(false);
+  const [newMcpKey, setNewMcpKey] = React.useState('');
+  const isMcpDirty = !!savedMcp && JSON.stringify({ enabled: savedMcp.enabled }) !== JSON.stringify(draftMcp);
+  const mcpUrl = new URL(`${DB_HOST}/mcp`, window.location.origin).href;
   const savedThreshold = String(Number(LocalStorageUtil.getItem<string>('alert_threshold') ?? '5') || 5);
   const [draftThreshold, setDraftThreshold] = React.useState(savedThreshold);
   const [savedThresholdVal, setSavedThresholdVal] = React.useState(savedThreshold);
@@ -450,6 +476,17 @@ export default function Settings() {
       .catch((err) => toast.error(err.message || 'Failed to load security settings'));
 
     apis.settings
+      .getMcp()
+      .then((status) => {
+        setSavedMcp(status);
+        setDraftMcp({ enabled: status.enabled });
+      })
+      .catch((err) => {
+        setMcpLoadFailed(true);
+        toast.error(err.message || 'Failed to load MCP settings');
+      });
+
+    apis.settings
       .getValueCalcConfig()
       .then((cfg) => {
         setSavedValueCalc(cfg);
@@ -606,6 +643,38 @@ export default function Settings() {
     setLockCurrentCode('');
     setLockNewCode('');
     setLockConfirmCode('');
+  };
+
+  const handleSaveMcp = async () => {
+    setSavingMcp(true);
+    try {
+      const next = await apis.settings.saveMcp(draftMcp);
+      setSavedMcp(next);
+      setDraftMcp({ enabled: next.enabled });
+      toast.success(next.enabled ? 'MCP server turned on' : 'MCP server turned off');
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to save MCP settings');
+    } finally {
+      setSavingMcp(false);
+    }
+  };
+
+  const handleResetMcp = () => {
+    if (savedMcp) setDraftMcp({ enabled: savedMcp.enabled });
+  };
+
+  const handleGenerateMcpKey = async () => {
+    setConfirmNewMcpKey(false);
+    setGeneratingMcpKey(true);
+    try {
+      const { key, ...status } = await apis.settings.generateMcpKey();
+      setSavedMcp(status);
+      setNewMcpKey(key);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to generate an access key');
+    } finally {
+      setGeneratingMcpKey(false);
+    }
   };
 
   // The API host is read once at startup, so a change only applies after a reload.
@@ -2884,6 +2953,104 @@ export default function Settings() {
                   </Stack>
                 )}
               </SettingsSection>
+
+              <SettingsSection title="Agent Access (MCP)">
+                {!savedMcp && mcpLoadFailed && (
+                  <Typography sx={{ px: 2, py: 1.5, fontSize: '0.8rem', color: 'error.main' }}>
+                    Couldn't load the MCP settings. Reload the page to try again.
+                  </Typography>
+                )}
+                {!savedMcp && !mcpLoadFailed && (
+                  <Stack spacing={1} sx={{ px: 2, py: 1.5 }}>
+                    <Skeleton variant="rounded" height={32} />
+                    <Skeleton variant="rounded" height={32} />
+                    <Skeleton variant="rounded" height={32} />
+                  </Stack>
+                )}
+                {savedMcp && (
+                  <>
+                    <Alert severity="warning" sx={{ m: 2, fontSize: '0.78rem' }}>
+                      Anything with this key can read all your holdings, accounts and transactions, and record trades,
+                      cash movements, alerts, notes and targets without asking you. Use it only with agents that run on
+                      a local model. An agent on a cloud model sends your data to that model's provider.
+                    </Alert>
+                    <SettingRow
+                      label="Enable MCP server"
+                      description={
+                        savedMcp.hasKey ? 'Let your own AI agents use the app over MCP' : 'Generate an access key first'
+                      }
+                    >
+                      <Switch
+                        checked={draftMcp.enabled}
+                        disabled={!savedMcp.hasKey}
+                        onChange={(_, checked) => setDraftMcp({ enabled: checked })}
+                      />
+                    </SettingRow>
+                    <SettingRow
+                      label="Server URL"
+                      description="Add this to your agent as a Streamable HTTP MCP server. On another machine, use this server's address in place of localhost."
+                    >
+                      <Stack direction="row" sx={{ alignItems: 'center', gap: 0.5 }}>
+                        <Typography sx={{ fontFamily: 'monospace', fontSize: '0.78rem', wordBreak: 'break-all' }}>
+                          {mcpUrl}
+                        </Typography>
+                        <Tooltip title="Copy URL">
+                          <IconButton size="small" onClick={() => copyText(mcpUrl, 'URL')}>
+                            <Iconify icon="mdi:content-copy" width={16} />
+                          </IconButton>
+                        </Tooltip>
+                      </Stack>
+                    </SettingRow>
+                    <SettingRow
+                      label="Access key"
+                      description={
+                        savedMcp.hasKey
+                          ? `Made ${moment(savedMcp.keyCreatedAt).format('MMM D, YYYY')}. Agents send it in the header "Authorization: Bearer <key>".`
+                          : 'Agents send it in the header "Authorization: Bearer <key>".'
+                      }
+                    >
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() => (savedMcp.hasKey ? setConfirmNewMcpKey(true) : handleGenerateMcpKey())}
+                        disabled={generatingMcpKey}
+                        sx={{ fontSize: '0.78rem', textTransform: 'none' }}
+                      >
+                        {generatingMcpKey ? 'Generating...' : savedMcp.hasKey ? 'Generate new key' : 'Generate key'}
+                      </Button>
+                    </SettingRow>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      sx={{ justifyContent: 'flex-end', alignItems: 'center', px: 2, py: 1.5 }}
+                    >
+                      {isMcpDirty && (
+                        <Typography sx={{ fontSize: '0.72rem', color: 'warning.main', mr: 'auto' }}>
+                          Unsaved changes
+                        </Typography>
+                      )}
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={handleResetMcp}
+                        disabled={!isMcpDirty || savingMcp}
+                        sx={{ fontSize: '0.78rem', textTransform: 'none' }}
+                      >
+                        Reset
+                      </Button>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        onClick={handleSaveMcp}
+                        disabled={!isMcpDirty || savingMcp}
+                        sx={{ fontSize: '0.78rem', textTransform: 'none' }}
+                      >
+                        {savingMcp ? 'Saving...' : 'Save'}
+                      </Button>
+                    </Stack>
+                  </>
+                )}
+              </SettingsSection>
             </>
           )}
 
@@ -3052,6 +3219,44 @@ export default function Settings() {
           </Button>
         </DialogActions>
       </Dialog>
+      <Dialog open={confirmNewMcpKey} onClose={() => setConfirmNewMcpKey(false)}>
+        <DialogTitle>Generate a new access key?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            The current key stops working straight away. Agents that use it can't connect until you give them the new
+            one.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmNewMcpKey(false)}>Cancel</Button>
+          <Button onClick={handleGenerateMcpKey} color="warning" variant="contained">
+            Generate new key
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={newMcpKey !== ''} maxWidth="sm" fullWidth>
+        <DialogTitle>Your MCP access key</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            Copy it now. The app doesn't keep the key itself, so it can't show it again.
+          </DialogContentText>
+          <TextField
+            value={newMcpKey}
+            fullWidth
+            size="small"
+            onFocus={(e) => e.target.select()}
+            slotProps={{ htmlInput: { readOnly: true, style: { fontFamily: 'monospace', fontSize: '0.8rem' } } }}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => copyText(newMcpKey, 'key')}>Copy</Button>
+          <Button variant="contained" onClick={() => setNewMcpKey('')}>
+            Done
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       <AccountEditDialog
         account={editAccount}
         onClose={() => setEditAccount(null)}

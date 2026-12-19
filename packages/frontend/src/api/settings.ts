@@ -115,6 +115,10 @@ export type BackupFile = { file: string; size: number; createdAt: string };
 
 export type DemoModeStatus = { enabled: boolean };
 
+export type McpStatus = { enabled: boolean; hasKey: boolean; keyCreatedAt: string };
+
+export type McpKey = McpStatus & { key: string };
+
 export default class SettingsAPI {
   // Asks a candidate backend URL for its health check before Settings switches to it.
   checkBackend = async (host: string): Promise<{ status: string }> =>
@@ -132,6 +136,24 @@ export default class SettingsAPI {
   saveLock = async (payload: LockSavePayload): Promise<LockStatus> =>
     axios
       .post(DB_HOST + '/settings/lock', payload)
+      .then((response) => response.data)
+      .catch(catchCustomError);
+
+  getMcp = async (): Promise<McpStatus> =>
+    axios
+      .get(DB_HOST + '/settings/mcp')
+      .then((response) => response.data)
+      .catch(catchCustomError);
+
+  saveMcp = async (payload: { enabled: boolean }): Promise<McpStatus> =>
+    axios
+      .post(DB_HOST + '/settings/mcp', payload)
+      .then((response) => response.data)
+      .catch(catchCustomError);
+
+  generateMcpKey = async (): Promise<McpKey> =>
+    axios
+      .post(DB_HOST + '/settings/mcp/key')
       .then((response) => response.data)
       .catch(catchCustomError);
 
