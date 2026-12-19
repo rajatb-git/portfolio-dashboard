@@ -20,6 +20,8 @@ If Ollama is configured as the provider, data stays local. Even so, do not build
 
 The one sanctioned exception is the portfolio agent chat (`controller/AgentChatController.ts`, the floating button's "Ask the agent"): the user explicitly asked for an agent with full data access. It talks **only** to the configured Ollama model, never `getActiveProvider()` or a cloud SDK, and its panel always shows the data-access disclosure. Writes it proposes (any non-GET `call_api`) wait for the user's approval in the chat. Its tools live in `controller/agentTools.ts`; give a common question a named tool there rather than relying on `call_api`, because small local models pick tools by name.
 
+The MCP server (`router/mcp.route.ts`, `POST /mcp`) is the other sanctioned exception, also asked for by the user: it gives the user's own agents the same `agentTools.ts` tools with full read and write access, and nothing waits for approval. It calls no AI provider itself. It is off by default, needs the access key made in Settings → AI Agent → Agent Access (MCP), and that section always shows the data-access warning. Keep `/mcp` and `/settings/mcp` in `BLOCKED_PATHS` so an agent can't reach or rotate its own key.
+
 **Before implementing any feature that calls `getActiveProvider()` or any AI SDK directly, ask: does the prompt contain the user's personal holdings, quantities, values, or P&L? If yes, do not build it.**
 
 ## Stack

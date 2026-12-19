@@ -48,6 +48,7 @@ import { HoldingsRouter } from './router/holdings.route';
 import { ImportRouter } from './router/import.route';
 import { LiveRouter } from './router/live.route';
 import { LogsRouter } from './router/logs.route';
+import { McpRouter } from './router/mcp.route';
 import { NotesRouter } from './router/notes.route';
 import { NotificationsRouter } from './router/notifications.route';
 import { RebalanceRouter } from './router/rebalance.route';
@@ -105,6 +106,7 @@ const routers = [
   ImportRouter(),
   DatabaseRouter(),
   AgentRouter(),
+  McpRouter(),
   DebugRouter(),
 ];
 for (const router of routers) {

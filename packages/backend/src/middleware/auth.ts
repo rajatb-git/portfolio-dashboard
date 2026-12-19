@@ -56,6 +56,8 @@ function isExempt(ctx: Context): boolean {
   const path = ctx.path;
   if (path === '/health') return true;
   if (path.startsWith('/auth/')) return true;
+  // Agents authenticate with the MCP access key, checked in mcp.route.ts.
+  if (path === '/mcp') return true;
   if (ctx.method === 'GET' && path === '/settings/lock') return true;
   return false;
 }
