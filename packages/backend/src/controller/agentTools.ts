@@ -9,7 +9,15 @@ import type { OllamaTool, OllamaToolCall } from '../aiProviders/ollamaProvider';
 // as the fallback for everything else.
 
 // /settings/mcp is blocked so an agent holding the MCP key can't rotate it or turn the server off.
-export const BLOCKED_PATHS = [/^\/agent\//, /^\/debug\//, /^\/settings\/db\/import/, /^\/mcp/, /^\/settings\/mcp/];
+// /settings/push: an agent that registered its own push endpoint would receive every notification.
+export const BLOCKED_PATHS = [
+  /^\/agent\//,
+  /^\/debug\//,
+  /^\/settings\/db\/import/,
+  /^\/mcp/,
+  /^\/settings\/mcp/,
+  /^\/settings\/push/,
+];
 
 const PENDING_RETRY_MS = 2_000;
 const PENDING_MAX_WAIT_MS = 20_000;
