@@ -8,8 +8,7 @@ import { getJobState, setJobState } from '../models/JobRunStateModel';
 import type { IIPO } from '../models/IPOModel';
 import { PersistentInterval } from '../utils/PersistentInterval';
 import { logger } from '../utils/winston';
-import { buildIpoAnnouncementPayload, dispatchIpoAnnouncement } from './NotificationDispatcher';
-import { mqttPublisher } from './MqttPublisher';
+import { buildIpoAnnouncementPayload, dispatchIpoAnnouncement, isChannelEnabled } from './NotificationDispatcher';
 import { IPOController } from './IPOController';
 
 const LABEL = 'IpoAnnouncementService';
@@ -77,7 +76,7 @@ class IpoAnnouncementService {
 
   // Publish a sample announcement immediately, bypassing the schedule and the
   // seen-set, so the Settings page can offer a "Send now" test.
-  async sendTest(): Promise<{ ok: boolean; mqttEnabled: boolean }> {
+  async sendTest(): Promise<{ ok: boolean; channelEnabled: boolean }> {
     const config = await getIpoAnnouncementConfig();
     const sample: IIPO = {
       symbol: 'TEST',
@@ -90,7 +89,7 @@ class IpoAnnouncementService {
       totalSharesValue: 20_000_000,
     };
     const ok = await dispatchIpoAnnouncement(buildIpoAnnouncementPayload(sample), config.topic);
-    return { ok, mqttEnabled: mqttPublisher.isEnabled() };
+    return { ok, channelEnabled: await isChannelEnabled() };
   }
 
   start(config: IIpoAnnouncementConfig): void {

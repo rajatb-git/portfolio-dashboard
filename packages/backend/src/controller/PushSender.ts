@@ -85,3 +85,14 @@ export async function sendPush(msg: PushMessage): Promise<boolean> {
   );
   return results.includes(true);
 }
+
+// undefined when the phone channel isn't in use, so callers can tell "not used" from "failed". Never throws.
+export async function pushIfOn(msg: PushMessage): Promise<boolean | undefined> {
+  try {
+    if (!(await hasPushDevices())) return undefined;
+    return await sendPush(msg);
+  } catch (err: any) {
+    logger.log({ level: 'error', label: LABEL, message: `Push failed: ${err.message}` });
+    return false;
+  }
+}

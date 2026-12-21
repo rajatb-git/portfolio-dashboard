@@ -7,8 +7,8 @@ import { IPOInsightsController } from '../controller/IPOInsightsController';
 import { MarketMoversController } from '../controller/MarketMoversController';
 import { MarketNewsController } from '../controller/MarketNewsController';
 import { MarketStatusController } from '../controller/MarketStatusController';
-import { mqttPublisher } from '../controller/MqttPublisher';
 import { NewsSentimentController } from '../controller/NewsSentimentController';
+import { isChannelEnabled } from '../controller/NotificationDispatcher';
 import { ResearchController } from '../controller/ResearchController';
 import { WatchedIpoController } from '../controller/WatchedIpoController';
 import { searchSymbols } from '../externalApis/finnHub';
@@ -157,7 +157,7 @@ export const LiveRouter = () => {
         reminder: {
           enabled: reminders.enabled,
           daysBefore: reminders.daysBefore,
-          channelEnabled: mqttPublisher.isEnabled(),
+          channelEnabled: await isChannelEnabled(),
         },
       };
       ctx.status = 200;

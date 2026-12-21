@@ -4,6 +4,7 @@ import { DEFAULT_QUIET_HOURS_CONFIG, type IQuietHoursConfig } from '../models/Qu
 import { etDateAndMinutes } from '../utils/marketCalendar';
 import { logger } from '../utils/winston';
 import { mqttPublisher } from './MqttPublisher';
+import { pushIfOn } from './PushSender';
 
 const LABEL = 'QuietHoursService';
 
@@ -16,8 +17,8 @@ const ALWAYS_SEND: ReadonlySet<NotificationKind> = new Set(['summary', 'test', '
 
 const CHECK_INTERVAL_MS = 60 * 1000;
 
-// Publishes directly through mqttPublisher rather than the dispatcher, so the
-// dispatcher can depend on this service without a circular import.
+// Sends directly through mqttPublisher and PushSender rather than the dispatcher,
+// so the dispatcher can depend on this service without a circular import.
 class QuietHoursService {
   private config: IQuietHoursConfig = DEFAULT_QUIET_HOURS_CONFIG;
   private timer: NodeJS.Timeout | null = null;
@@ -112,7 +113,12 @@ class QuietHoursService {
       items: held.map(({ kind, symbol, title, message, heldAt }) => ({ kind, symbol, title, message, heldAt })),
     };
 
-    const ok = await mqttPublisher.publish(JSON.stringify(payload), topic);
+    // The phone gets the title and breakdown only; the item list is too large for a push.
+    const [mqtt, push] = await Promise.all([
+      mqttPublisher.isEnabled() ? mqttPublisher.publish(JSON.stringify(payload), topic) : undefined,
+      pushIfOn({ title: payload.title, message: payload.message, kind: 'digest' }),
+    ]);
+    const ok = mqtt === true || push === true;
     try {
       await recordNotification({
         kind: 'digest',
@@ -122,13 +128,15 @@ class QuietHoursService {
         topic,
         delivered: ok,
         suppressed: false,
+        mqtt,
+        push,
       });
     } catch (err: any) {
       logger.log({ level: 'error', label: LABEL, message: `Failed to record digest: ${err.message}` });
     }
 
-    // Only clear the queue once the digest is actually on the broker, so a
-    // failed publish retries on the next tick instead of losing the backlog.
+    // Only clear the queue once a channel actually took the digest, so a failed
+    // send retries on the next tick instead of losing the backlog.
     if (!ok) {
       logger.log({
         level: 'warn',

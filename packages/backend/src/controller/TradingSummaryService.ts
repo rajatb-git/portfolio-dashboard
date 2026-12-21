@@ -7,8 +7,7 @@ import {
 import { etDateAndMinutes, getMarketCloseMinutes, isTradingDay } from '../utils/marketCalendar';
 import { logger } from '../utils/winston';
 import { buildDailyRecap } from './DailyRecapController';
-import { mqttPublisher } from './MqttPublisher';
-import { dispatchSummary } from './NotificationDispatcher';
+import { dispatchSummary, isChannelEnabled } from './NotificationDispatcher';
 
 const LABEL = 'TradingSummaryService';
 
@@ -116,12 +115,13 @@ class TradingSummaryService {
   }
 
   // Personal data note: the account P&L and holdings summaries below contain the
-  // user's own positions and gain/loss. They are published ONLY to the user's
-  // self-hosted MQTT broker (their notification channel), never to any external
-  // AI provider — so the AI data-privacy rule is not in play here.
+  // user's own positions and gain/loss. They are sent ONLY to the user's own
+  // notification channels (their MQTT broker, or their devices by encrypted Web
+  // Push), never to any external AI provider — so the AI data-privacy rule is not
+  // in play here.
   private async publishSummaries(slot: SummarySlot, config: ITradingSummaryConfig): Promise<number> {
-    if (!mqttPublisher.isEnabled()) {
-      logger.log({ level: 'warn', label: LABEL, message: `Skipped ${slot} summary — MQTT is not enabled` });
+    if (!(await isChannelEnabled())) {
+      logger.log({ level: 'warn', label: LABEL, message: `Skipped ${slot} summary — no notification channel is on` });
       return 0;
     }
 
@@ -206,10 +206,10 @@ class TradingSummaryService {
 
   // Send all summaries immediately using the persisted config, ignoring the
   // schedule and enabled gate so the Settings page can offer a "Send now" test.
-  async sendTest(): Promise<{ published: number; mqttEnabled: boolean }> {
+  async sendTest(): Promise<{ published: number; channelEnabled: boolean }> {
     const config = await getTradingSummaryConfig();
     const published = await this.publishSummaries('test', config);
-    return { published, mqttEnabled: mqttPublisher.isEnabled() };
+    return { published, channelEnabled: await isChannelEnabled() };
   }
 
   start(config: ITradingSummaryConfig): void {
