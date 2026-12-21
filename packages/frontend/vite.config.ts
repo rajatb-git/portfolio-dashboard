@@ -57,6 +57,7 @@ export default defineConfig({
         // would add half a megabyte to every install for glyphs it never shows.
         globPatterns: ['**/*.{js,css,html,svg,png}', '**/*latin-wght-normal*.woff2'],
         navigateFallback: 'index.html',
+        importScripts: ['push-sw.js'],
         runtimeCaching: [
           {
             urlPattern: /\/api\//,
