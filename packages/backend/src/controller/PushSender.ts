@@ -70,7 +70,11 @@ export async function sendPush(msg: PushMessage): Promise<boolean> {
         if (err.statusCode === 404 || err.statusCode === 410) {
           logger.log({ level: 'warn', label: LABEL, message: `Removing ${sub.device}: its subscription has expired` });
           await model.deleteById(sub.id).catch((deleteErr) =>
-            logger.log({ level: 'error', label: LABEL, message: `Failed to remove ${sub.device}: ${deleteErr.message}` })
+            logger.log({
+              level: 'error',
+              label: LABEL,
+              message: `Failed to remove ${sub.device}: ${deleteErr.message}`,
+            })
           );
         } else {
           logger.log({

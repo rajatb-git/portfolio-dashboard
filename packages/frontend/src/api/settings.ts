@@ -43,7 +43,7 @@ export type NewsWatchConfig = {
   lookbackHours: number;
 };
 
-export type NewsWatchTestResult = { ok: boolean; mqttEnabled: boolean };
+export type NewsWatchTestResult = { ok: boolean; channelEnabled: boolean };
 
 export type QuietHoursConfig = {
   enabled: boolean;
@@ -81,7 +81,7 @@ export type IpoAnnouncementConfig = {
   topic: string;
 };
 
-export type IpoAnnouncementTestResult = { ok: boolean; mqttEnabled: boolean };
+export type IpoAnnouncementTestResult = { ok: boolean; channelEnabled: boolean };
 
 export type MqttConfig = {
   enabled: boolean;
@@ -93,9 +93,12 @@ export type MqttConfig = {
   retain: boolean;
 };
 
-export type NotificationConfig = { mqtt: MqttConfig };
+export type NotificationConfig = { mqtt: MqttConfig; push: { enabled: boolean } };
 
-export type NotificationTestResult = { mqtt: { enabled: boolean; ok: boolean; error?: string } };
+type ChannelTestResult = { enabled: boolean; ok: boolean; error?: string };
+export type NotificationTestResult = { mqtt: ChannelTestResult; push: ChannelTestResult };
+
+export type PushDevice = { id: string; device: string; endpoint: string; createdAt: string };
 
 export type TradingSummaryConfig = {
   enabled: boolean;
@@ -103,7 +106,7 @@ export type TradingSummaryConfig = {
   topic: string;
 };
 
-export type TradingSummaryTestResult = { published: number; mqttEnabled: boolean };
+export type TradingSummaryTestResult = { published: number; channelEnabled: boolean };
 
 export type ScheduledBackupConfig = {
   enabled: boolean;
@@ -310,6 +313,30 @@ export default class SettingsAPI {
   testNotification = async (): Promise<NotificationTestResult> =>
     axios
       .post(DB_HOST + '/settings/notifications/test')
+      .then((response) => response.data)
+      .catch(catchCustomError);
+
+  getPushKey = async (): Promise<{ publicKey: string }> =>
+    axios
+      .get(DB_HOST + '/settings/push/key')
+      .then((response) => response.data)
+      .catch(catchCustomError);
+
+  getPushDevices = async (): Promise<PushDevice[]> =>
+    axios
+      .get(DB_HOST + '/settings/push/devices')
+      .then((response) => response.data)
+      .catch(catchCustomError);
+
+  addPushDevice = async (subscription: PushSubscriptionJSON, device: string): Promise<PushDevice> =>
+    axios
+      .post(DB_HOST + '/settings/push/devices', { subscription, device })
+      .then((response) => response.data)
+      .catch(catchCustomError);
+
+  removePushDevice = async (id: string): Promise<{ deleted: string }> =>
+    axios
+      .delete(DB_HOST + '/settings/push/devices/' + encodeURIComponent(id))
       .then((response) => response.data)
       .catch(catchCustomError);
 

@@ -12,6 +12,9 @@ export type NotificationRecord = {
   delivered: boolean;
   suppressed: boolean;
   noChannel?: boolean;
+  // Per channel: whether it got the notification; null or missing when the channel wasn't in use.
+  mqtt?: boolean | null;
+  push?: boolean | null;
   createdAt: string;
 };
 

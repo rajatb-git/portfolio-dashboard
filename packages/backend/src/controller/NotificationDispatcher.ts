@@ -433,7 +433,17 @@ async function deliver(input: DeliverInput): Promise<Delivery> {
     message: `${ok ? 'Dispatched' : 'Failed to dispatch'} ${kind} notification${symbol ? ` for ${symbol}` : ''} (mqtt: ${mqtt ?? 'off'}, phone: ${push ?? 'off'})`,
   });
 
-  await safeRecord({ kind, symbol, title, message, topic: resolvedTopic, delivered: ok, suppressed: false, mqtt, push });
+  await safeRecord({
+    kind,
+    symbol,
+    title,
+    message,
+    topic: resolvedTopic,
+    delivered: ok,
+    suppressed: false,
+    mqtt,
+    push,
+  });
   return { ok, mqtt, push };
 }
 
