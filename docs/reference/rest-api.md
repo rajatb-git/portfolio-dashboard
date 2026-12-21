@@ -246,6 +246,18 @@ without asking. `GET /mcp` answers `405`.
 | `GET`/`POST` | `/settings/mcp` | Read / turn on or off the MCP server (`{ enabled }`). Turning it on needs a key |
 | `POST` | `/settings/mcp/key` | Make a new MCP access key, replacing the old one. The response is the only place the key appears |
 
+### Phone notifications
+
+Not available to the agent or over MCP: an agent that registered its own
+endpoint would receive every notification.
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/settings/push/key` | The server's public VAPID key, for `PushManager.subscribe` |
+| `GET` | `/settings/push/devices` | Registered devices (`id`, `device`, `endpoint`, `createdAt`) |
+| `POST` | `/settings/push/devices` | Register a device: `{ subscription, device }`. The same endpoint again updates it |
+| `DELETE` | `/settings/push/devices/:id` | Remove a device |
+
 ### Notification services
 
 Each takes `GET` to read and `POST` to save; some add a `/test` action that
@@ -253,7 +265,7 @@ publishes a sample message.
 
 | Path | Service |
 |---|---|
-| `/settings/notifications` (+ `/test`) | MQTT broker connection |
+| `/settings/notifications` (+ `/test`) | Channels: MQTT broker connection and phone on/off (`push.enabled`) |
 | `/settings/alerts-monitor` | Price alert monitor |
 | `/settings/move-alert` | Move & spike alerts |
 | `/settings/news-watch` (+ `/test`) | Breaking news alerts |

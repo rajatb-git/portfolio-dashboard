@@ -1,9 +1,10 @@
 # Alerts & notifications
 
 The app can watch your portfolio while you are not looking at it. Everything
-here runs as a background service in the backend, and everything publishes
-through the same MQTT transport — which means the alerts land wherever your
-broker routes them: Home Assistant, ntfy, a phone, a script.
+here runs as a background service in the backend, and everything goes out
+through the channel you choose under **Settings → Alert Notifications**: MQTT
+(so alerts land wherever your broker routes them: Home Assistant, ntfy, a
+script), straight to the installed app on your phone, or both.
 
 ## Price alerts
 
@@ -98,8 +99,9 @@ be flushed manually.
 The **Notifications** page lists everything that fired, newest first and
 grouped by day, so you can see what
 happened while you were away — and confirm a service is working before you
-trust it. Without MQTT set up nothing is sent, but alerts and reminders that
-fire are still recorded here as "Not sent — no channel", and the page says so.
+trust it. Each entry says which channel it reached (MQTT, phone or both). With
+no channel on nothing is sent, but alerts and reminders that fire are still
+recorded here as "Not sent — no channel", and the page says so.
 History can be cleared or pruned.
 
 ## Transport: MQTT
@@ -127,6 +129,32 @@ Point the app at your existing MQTT broker and subscribe to
 `portfolio-dashboard/#`. Every payload carries a title and a message, so a
 notify automation needs no parsing.
 :::
+
+## Transport: phone
+
+Choose **Phone** (or **MQTT and phone**) under **Settings → Alert
+Notifications**, then press **Enable on this device** in the installed app on
+your phone. Each device you enable is listed there and can be removed. The
+phone counts as a channel only once at least one device is enabled.
+
+The backend sends each notification as a Web Push message through the
+browser's push service (Google's, for Chrome on Android), which delivers it
+even when the app is closed. The phone never calls back to the app's server
+to receive it, so delivery is the same at home and away; tapping a
+notification opens the **Notifications** page, which needs the app to be
+reachable.
+
+- The payload (title and message) is encrypted for each device, so the push
+  service can't read it.
+- A phone that is offline gets the notification when it reconnects, for up to
+  4 hours; after that it is only in the history.
+- A device whose subscription has expired (app reinstalled, site data cleared,
+  permission revoked) is removed automatically. On open, the app signs a
+  device back up if the browser dropped its subscription.
+- Enabling needs the app's https address; opened over plain http (a LAN IP)
+  it can't subscribe.
+- The quiet-hours digest goes to the phone as one notification with the
+  counts; the item list stays MQTT-only.
 
 ## Defaults and cadences
 
