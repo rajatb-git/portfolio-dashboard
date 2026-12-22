@@ -3,7 +3,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import * as React from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { ToastContainer } from 'react-toastify';
+import { ToastContainer, toast } from 'react-toastify';
 
 import AuthGate from '@/components/AuthGate';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -21,6 +21,7 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { DashboardDataProvider } from '@/contexts/DashboardDataContext';
 import { DemoModeProvider } from '@/contexts/DemoModeContext';
 import { useIdleLock } from '@/hooks/useIdleLock';
+import { resyncPush } from '@/utils/pushNotifications';
 
 const Dashboard = React.lazy(() => import('@/pages/Dashboard'));
 const Today = React.lazy(() => import('@/pages/Today'));
@@ -43,6 +44,16 @@ function IdleLockBinder() {
     enabled: !!status?.enabled,
     idleTimeoutMinutes: status?.idleTimeoutMinutes ?? 0,
   });
+  return null;
+}
+
+// Runs once the app is unlocked, so the device registration call carries the session token.
+function PushResync() {
+  React.useEffect(() => {
+    resyncPush().catch((err) =>
+      toast.error(err.message || 'Failed to re-register this device for phone notifications')
+    );
+  }, []);
   return null;
 }
 
@@ -223,6 +234,7 @@ export default function App() {
         <AuthProvider>
           <DemoModeProvider>
             <AuthGate>
+              <PushResync />
               <DashboardDataProvider>
                 <FloatingTools>
                   <AppShell />

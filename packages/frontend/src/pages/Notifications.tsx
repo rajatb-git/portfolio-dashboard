@@ -31,14 +31,21 @@ const KINDS: Record<string, { label: string; color: string; icon: string }> = {
 
 const kindMeta = (kind: string) => KINDS[kind] ?? { label: kind, color: '#64748b', icon: 'tabler:bell' };
 
+// Older records have no per-channel result and read as plain "Sent" / "Failed to send".
+const channelList = (mqtt: boolean, push: boolean) => [mqtt && 'MQTT', push && 'phone'].filter(Boolean).join(' and ');
+
 function DeliveryStatus({ item }: { item: NotificationRecord }) {
+  const sentTo = channelList(item.mqtt === true, item.push === true);
+  const failedOn = channelList(item.mqtt === false, item.push === false);
   const [icon, text, color] = item.noChannel
     ? ['tabler:bell-off', 'Not sent, no channel', 'text.secondary']
     : item.suppressed
       ? ['tabler:moon', 'Held for quiet hours', 'text.secondary']
-      : item.delivered
-        ? ['tabler:check', 'Sent', 'var(--pd-up)']
-        : ['tabler:alert-triangle', 'Failed to send', 'var(--pd-down)'];
+      : item.delivered && failedOn
+        ? ['tabler:alert-triangle', `Sent to ${sentTo}, failed on ${failedOn}`, 'warning.main']
+        : item.delivered
+          ? ['tabler:check', sentTo ? `Sent to ${sentTo}` : 'Sent', 'var(--pd-up)']
+          : ['tabler:alert-triangle', failedOn ? `Failed to send to ${failedOn}` : 'Failed to send', 'var(--pd-down)'];
   return (
     <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color }}>
       <Iconify icon={icon} width={14} />
@@ -128,7 +135,7 @@ export default function Notifications() {
           }
         >
           No notification channel is set up, so nothing is being sent to you. Alerts and reminders that fire are still
-          listed here. Turn on MQTT in Settings to get them on your phone.
+          listed here. Choose MQTT or Phone under Settings → Alert Notifications to get them on your phone.
         </Alert>
       )}
 

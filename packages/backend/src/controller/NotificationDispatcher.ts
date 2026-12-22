@@ -10,6 +10,7 @@ import {
 import { getQuietHoursConfig } from '../models/QuietHoursConfigModel';
 import { logger } from '../utils/winston';
 import { mqttPublisher } from './MqttPublisher';
+import { configurePush, hasPushDevices, pushIfOn } from './PushSender';
 import { quietHoursService } from './QuietHoursService';
 
 const LABEL = 'NotificationDispatcher';
@@ -101,8 +102,9 @@ export function buildAlertPayload(alert: IAlert, price: number, description?: st
 }
 
 // Portfolio-scope payloads carry the user's own day P&L% — sent only to the
-// user's self-hosted MQTT broker (their notification channel), never to any
-// external AI provider, so the AI data-privacy rule is not in play here.
+// user's own notification channels (their MQTT broker, or their devices by
+// encrypted Web Push), never to any external AI provider, so the AI
+// data-privacy rule is not in play here.
 export function buildMoveAlertPayload(
   scope: 'holding' | 'portfolio',
   percentChange: number,
@@ -236,8 +238,8 @@ export type DividendPayload = {
 
 // Earnings dates and EPS estimates are public company data; the expected payment
 // on a dividend is derived from the user's own share count, so like the move and
-// summary payloads it goes only to the user's self-hosted broker — never to an
-// external AI provider.
+// summary payloads it goes only to the user's own notification channels — never
+// to an external AI provider.
 export function buildEarningsPayload(
   symbol: string,
   name: string,
@@ -335,6 +337,7 @@ export async function configureFromSaved(): Promise<void> {
   try {
     const config = await getNotificationConfig();
     mqttPublisher.configure(config.mqtt);
+    configurePush(config.push.enabled);
     const quiet = await getQuietHoursConfig();
     quietHoursService.configure(quiet, config.mqtt.topic);
     quietHoursService.start();
@@ -342,6 +345,20 @@ export async function configureFromSaved(): Promise<void> {
     logger.log({ level: 'error', label: LABEL, message: `Failed to configure: ${err.message}` });
   }
 }
+
+// A notification goes out when MQTT is on or when the phone is on with a device registered.
+export async function isChannelEnabled(): Promise<boolean> {
+  if (mqttPublisher.isEnabled()) return true;
+  try {
+    return await hasPushDevices();
+  } catch (err: any) {
+    logger.log({ level: 'error', label: LABEL, message: `Failed to read push devices: ${err.message}` });
+    return false;
+  }
+}
+
+// Per channel: undefined when it isn't in use, otherwise whether it got the notification.
+type Delivery = { ok: boolean; mqtt?: boolean; push?: boolean };
 
 type DeliverInput = {
   kind: NotificationKind;
@@ -356,16 +373,17 @@ type DeliverInput = {
 };
 
 // The single point every notification passes through: quiet-hours gating, the
-// publish itself, and the history record. Never throws — delivery problems are
-// logged and reported through the boolean.
-async function deliver(input: DeliverInput): Promise<boolean> {
+// send to each channel, and the history record. Never throws — delivery problems
+// are logged and reported through `ok`, which is true when any channel got it so
+// services that retry undelivered items don't repeat it on the channel that worked.
+async function deliver(input: DeliverInput): Promise<Delivery> {
   const { kind, symbol = '', title, message, payload, topic, severityPercent } = input;
   const resolvedTopic = topic ?? '';
 
   // Without a channel nothing is sent, but the history still shows what fired.
   // Services that retry undelivered items ask again every cycle, so the same
   // notification is recorded once rather than on every retry.
-  if (!mqttPublisher.isEnabled()) {
+  if (!(await isChannelEnabled())) {
     if (!(await hasNoChannelRecord(kind, symbol, title))) {
       await safeRecord({
         kind,
@@ -378,7 +396,7 @@ async function deliver(input: DeliverInput): Promise<boolean> {
         noChannel: true,
       });
     }
-    return false;
+    return { ok: false };
   }
 
   const gate = quietHoursService.gate(kind, severityPercent);
@@ -396,23 +414,37 @@ async function deliver(input: DeliverInput): Promise<boolean> {
       message: `Quiet hours ${gate === 'hold' ? 'held' : 'dropped'} ${kind} notification${symbol ? ` for ${symbol}` : ''}`,
     });
     await safeRecord({ kind, symbol, title, message, topic: resolvedTopic, delivered: false, suppressed: true });
-    return true;
+    return { ok: true };
   }
 
-  let ok = false;
-  try {
-    ok = await mqttPublisher.publish(JSON.stringify(payload), topic);
-    logger.log({
-      level: ok ? 'info' : 'warn',
-      label: LABEL,
-      message: `${ok ? 'Dispatched' : 'Failed to dispatch'} ${kind} notification${symbol ? ` for ${symbol}` : ''}`,
-    });
-  } catch (err: any) {
-    logger.log({ level: 'error', label: LABEL, message: `${kind} dispatch failed: ${err.message}` });
-  }
+  const [mqtt, push] = await Promise.all([
+    mqttPublisher.isEnabled()
+      ? mqttPublisher.publish(JSON.stringify(payload), topic).catch((err) => {
+          logger.log({ level: 'error', label: LABEL, message: `${kind} MQTT publish failed: ${err.message}` });
+          return false;
+        })
+      : undefined,
+    pushIfOn({ title, message, kind }),
+  ]);
+  const ok = mqtt === true || push === true;
+  logger.log({
+    level: ok ? 'info' : 'warn',
+    label: LABEL,
+    message: `${ok ? 'Dispatched' : 'Failed to dispatch'} ${kind} notification${symbol ? ` for ${symbol}` : ''} (mqtt: ${mqtt ?? 'off'}, phone: ${push ?? 'off'})`,
+  });
 
-  await safeRecord({ kind, symbol, title, message, topic: resolvedTopic, delivered: ok, suppressed: false });
-  return ok;
+  await safeRecord({
+    kind,
+    symbol,
+    title,
+    message,
+    topic: resolvedTopic,
+    delivered: ok,
+    suppressed: false,
+    mqtt,
+    push,
+  });
+  return { ok, mqtt, push };
 }
 
 async function hasNoChannelRecord(kind: NotificationKind, symbol: string, title: string): Promise<boolean> {
@@ -437,17 +469,18 @@ async function safeRecord(entry: Parameters<typeof recordNotification>[0]): Prom
 
 export async function dispatchAlertTriggered(alert: IAlert, price: number, description?: string): Promise<boolean> {
   const payload = buildAlertPayload(alert, price, description);
-  return deliver({
+  const result = await deliver({
     kind: 'alert',
     symbol: payload.symbol,
     title: payload.title,
     message: payload.message,
     payload,
   });
+  return result.ok;
 }
 
 export async function dispatchMoveAlert(payload: MoveAlertPayload): Promise<boolean> {
-  return deliver({
+  const result = await deliver({
     kind: payload.kind === 'spike' ? 'spike' : 'move',
     symbol: payload.symbol ?? '',
     title: payload.title,
@@ -455,10 +488,11 @@ export async function dispatchMoveAlert(payload: MoveAlertPayload): Promise<bool
     payload,
     severityPercent: payload.kind === 'spike' ? payload.windowChange : payload.percentChange,
   });
+  return result.ok;
 }
 
 export async function dispatchNewsAlert(payload: NewsAlertPayload, topic?: string): Promise<boolean> {
-  return deliver({
+  const result = await deliver({
     kind: 'news',
     symbol: payload.symbol ?? '',
     title: payload.title,
@@ -466,20 +500,22 @@ export async function dispatchNewsAlert(payload: NewsAlertPayload, topic?: strin
     payload,
     topic,
   });
+  return result.ok;
 }
 
 export async function dispatchIpoReminder(payload: IpoReminderPayload): Promise<boolean> {
-  return deliver({
+  const result = await deliver({
     kind: 'ipo_reminder',
     symbol: payload.symbol,
     title: payload.title,
     message: payload.message,
     payload,
   });
+  return result.ok;
 }
 
 export async function dispatchIpoAnnouncement(payload: IpoAnnouncementPayload, topic?: string): Promise<boolean> {
-  return deliver({
+  const result = await deliver({
     kind: 'ipo_announcement',
     symbol: payload.symbol,
     title: payload.title,
@@ -487,10 +523,11 @@ export async function dispatchIpoAnnouncement(payload: IpoAnnouncementPayload, t
     payload,
     topic,
   });
+  return result.ok;
 }
 
 export async function dispatchEarnings(payload: EarningsPayload, topic?: string): Promise<boolean> {
-  return deliver({
+  const result = await deliver({
     kind: 'earnings',
     symbol: payload.symbol,
     title: payload.title,
@@ -498,10 +535,11 @@ export async function dispatchEarnings(payload: EarningsPayload, topic?: string)
     payload,
     topic,
   });
+  return result.ok;
 }
 
 export async function dispatchEarningsResult(payload: EarningsResultPayload, topic?: string): Promise<boolean> {
-  return deliver({
+  const result = await deliver({
     kind: 'earnings_result',
     symbol: payload.symbol,
     title: payload.title,
@@ -510,10 +548,11 @@ export async function dispatchEarningsResult(payload: EarningsResultPayload, top
     topic,
     severityPercent: payload.surprisePercent ?? undefined,
   });
+  return result.ok;
 }
 
 export async function dispatchDividend(payload: DividendPayload, topic?: string): Promise<boolean> {
-  return deliver({
+  const result = await deliver({
     kind: 'dividend',
     symbol: payload.symbol,
     title: payload.title,
@@ -521,6 +560,7 @@ export async function dispatchDividend(payload: DividendPayload, topic?: string)
     payload,
     topic,
   });
+  return result.ok;
 }
 
 // Scheduled summaries fire at times the user chose, so they bypass quiet hours;
@@ -531,15 +571,17 @@ export async function dispatchSummary(
   payload: object,
   topic: string
 ): Promise<boolean> {
-  return deliver({ kind: 'summary', title, message, payload, topic });
+  const result = await deliver({ kind: 'summary', title, message, payload, topic });
+  return result.ok;
 }
 
-export type TestResult = { mqtt: { enabled: boolean; ok: boolean; error?: string } };
+type ChannelTest = { enabled: boolean; ok: boolean; error?: string };
+export type TestResult = { mqtt: ChannelTest; push: ChannelTest };
+
+const channelTest = (sent: boolean | undefined, error: string): ChannelTest =>
+  sent === undefined ? { enabled: false, ok: false } : { enabled: true, ok: sent, error: sent ? undefined : error };
 
 export async function sendTestNotification(): Promise<TestResult> {
-  if (!mqttPublisher.isEnabled()) {
-    return { mqtt: { enabled: false, ok: false, error: 'MQTT is not enabled' } };
-  }
   const sample: AlertNotificationPayload = {
     symbol: 'TEST',
     type: 'stock',
@@ -550,7 +592,7 @@ export async function sendTestNotification(): Promise<TestResult> {
     title: 'Portfolio Dashboard test',
     message: 'This is a test notification from Portfolio Dashboard.',
   };
-  const ok = await deliver({
+  const result = await deliver({
     kind: 'test',
     symbol: sample.symbol,
     title: sample.title,
@@ -558,6 +600,7 @@ export async function sendTestNotification(): Promise<TestResult> {
     payload: sample,
   });
   return {
-    mqtt: { enabled: true, ok, error: ok ? undefined : 'Publish failed or timed out — check broker URL/credentials' },
+    mqtt: channelTest(result.mqtt, 'Publish failed or timed out — check broker URL/credentials'),
+    push: channelTest(result.push, 'No device accepted it — check Logs'),
   };
 }

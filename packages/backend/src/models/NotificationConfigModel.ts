@@ -11,12 +11,19 @@ export interface IMqttConfig {
   retain: boolean;
 }
 
+// Web Push to the installed app on the user's own devices.
+export interface IPushConfig {
+  enabled: boolean;
+}
+
 export interface INotificationConfig {
   mqtt: IMqttConfig;
+  push: IPushConfig;
 }
 
 const NotificationConfigSchema: SchemaType = {
   mqtt: { type: Object, required: true },
+  push: { type: Object, required: false },
 };
 
 export const DEFAULT_NOTIFICATION_CONFIG: INotificationConfig = {
@@ -29,6 +36,7 @@ export const DEFAULT_NOTIFICATION_CONFIG: INotificationConfig = {
     qos: 1,
     retain: false,
   },
+  push: { enabled: false },
 };
 
 const VALID_QOS = [0, 1];
@@ -47,22 +55,27 @@ function normalizeMqtt(raw: Partial<IMqttConfig> | undefined): IMqttConfig {
   };
 }
 
+function normalizePush(raw: Partial<IPushConfig> | undefined): IPushConfig {
+  return { enabled: raw?.enabled === true };
+}
+
 export async function getNotificationConfig(): Promise<INotificationConfig> {
   const existing = await readSettings<INotificationConfig>('notification', NotificationConfigSchema);
-  if (existing) return { mqtt: normalizeMqtt(existing.mqtt) };
+  if (existing) return { mqtt: normalizeMqtt(existing.mqtt), push: normalizePush(existing.push) };
   return DEFAULT_NOTIFICATION_CONFIG;
 }
 
 export async function saveNotificationConfig(config: INotificationConfig): Promise<INotificationConfig> {
   const mqtt = normalizeMqtt(config.mqtt);
-  await writeSettings('notification', NotificationConfigSchema, { mqtt });
-  return { mqtt };
+  const push = normalizePush(config.push);
+  await writeSettings('notification', NotificationConfigSchema, { mqtt, push });
+  return { mqtt, push };
 }
 
 const PASSWORD_MASK = '••••••••';
 
 export function maskNotificationConfig(config: INotificationConfig): INotificationConfig {
-  return { mqtt: { ...config.mqtt, password: config.mqtt.password ? PASSWORD_MASK : '' } };
+  return { ...config, mqtt: { ...config.mqtt, password: config.mqtt.password ? PASSWORD_MASK : '' } };
 }
 
 export function isMaskedPassword(value: string): boolean {

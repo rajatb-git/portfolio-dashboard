@@ -1,6 +1,6 @@
 {
   "name": "@portfolio/backend",
-  "version": "5.9.0",
+  "version": "5.10.0",
   "description": "",
   "main": "dist",
   "scripts": {
@@ -37,6 +37,7 @@
     "mongodb": "^7.9.1",
     "mqtt": "^5.16.0",
     "unzipper": "^0.12.5",
+    "web-push": "^3.6.7",
     "winston": "^3.19.0",
     "winston-transport": "^4.9.0"
   },
@@ -48,6 +49,7 @@
     "@types/koa__cors": "^5.0.1",
     "@types/node": "^26.6.2",
     "@types/unzipper": "^0.10.11",
+    "@types/web-push": "^3.6.4",
     "nodemon": "^3.1.14",
     "typescript": "7.0.2"
   }

@@ -85,6 +85,11 @@ is listening on more than the loopback interface.
 5. Some services only fire while the market is open unless you explicitly enable
    crypto-24/7 or after-hours coverage — see
    [Background services](/reference/background-services).
+6. **Phone** — is a device listed under Alert Notifications? Send a test. If it
+   doesn't arrive, check that notifications are allowed for the app and that
+   Chrome isn't set to *Restricted* battery use. `PushSender` lines in the log
+   show each send, and a device the push service reports gone is removed (press
+   **Enable on this device** again).
 
 ## I locked myself out
 

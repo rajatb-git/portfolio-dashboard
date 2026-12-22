@@ -44,6 +44,7 @@ import type {
   MoveAlertConfig,
   NewsWatchConfig,
   NotificationConfig,
+  PushDevice,
   QuietHoursConfig,
   ScheduledBackupConfig,
   TradingSummaryConfig,
@@ -63,6 +64,12 @@ import {
   notificationsSupported,
   requestNotificationPermission,
 } from '@/utils/priceAlertNotifications';
+import {
+  disablePushOnThisDevice,
+  enablePushOnThisDevice,
+  pushSupported,
+  thisDeviceEndpoint,
+} from '@/utils/pushNotifications';
 
 function SettingsSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -406,6 +413,7 @@ export default function Settings() {
       qos: 1,
       retain: false,
     },
+    push: { enabled: false },
   };
   const [savedNotif, setSavedNotif] = React.useState<NotificationConfig>(DEFAULT_NOTIF);
   const [draftNotif, setDraftNotif] = React.useState<NotificationConfig>(DEFAULT_NOTIF);
@@ -413,7 +421,20 @@ export default function Settings() {
   const [testingNotif, setTestingNotif] = React.useState(false);
   const isNotifDirty = JSON.stringify(savedNotif) !== JSON.stringify(draftNotif);
   const setMqtt = (partial: Partial<NotificationConfig['mqtt']>) =>
-    setDraftNotif((prev) => ({ mqtt: { ...prev.mqtt, ...partial } }));
+    setDraftNotif((prev) => ({ ...prev, mqtt: { ...prev.mqtt, ...partial } }));
+  // One choice in the UI, two switches underneath: MQTT on/off and phone on/off.
+  const notifChannel = (cfg: NotificationConfig) =>
+    cfg.mqtt.enabled && cfg.push.enabled ? 'both' : cfg.mqtt.enabled ? 'mqtt' : cfg.push.enabled ? 'phone' : 'off';
+  const setNotifChannel = (channel: string) =>
+    setDraftNotif((prev) => ({
+      mqtt: { ...prev.mqtt, enabled: channel === 'mqtt' || channel === 'both' },
+      push: { enabled: channel === 'phone' || channel === 'both' },
+    }));
+  const channelOn = savedNotif.mqtt.enabled || savedNotif.push.enabled;
+  // null while loading.
+  const [pushDevices, setPushDevices] = React.useState<PushDevice[] | null>(null);
+  const [thisEndpoint, setThisEndpoint] = React.useState<string | null>(null);
+  const [pushBusy, setPushBusy] = React.useState(false);
 
   const DEFAULT_TRADING_SUMMARY: TradingSummaryConfig = {
     enabled: false,
@@ -565,6 +586,18 @@ export default function Settings() {
         setDraftNotif(cfg);
       })
       .catch((err) => toast.error(err.message || 'Failed to load notification settings'));
+
+    apis.settings
+      .getPushDevices()
+      .then(setPushDevices)
+      .catch((err) => {
+        setPushDevices([]);
+        toast.error(err.message || 'Failed to load phone notification devices');
+      });
+
+    thisDeviceEndpoint()
+      .then(setThisEndpoint)
+      .catch((err) => toast.error(err.message || "Failed to read this device's notification status"));
 
     apis.settings
       .getTradingSummaryConfig()
@@ -971,8 +1004,8 @@ export default function Settings() {
     setTestingEarnings(true);
     try {
       const result = await apis.settings.sendEarningsReminderTest();
-      if (result.ok) toast.success('Test earnings alert published to MQTT');
-      else toast.error('Earnings alert failed — check the broker connection');
+      if (result.ok) toast.success('Test earnings alert sent');
+      else toast.error('Earnings alert failed — check Alert Notifications');
     } catch (err: any) {
       toast.error(err.message || 'Failed to send test earnings alert');
     } finally {
@@ -1000,8 +1033,8 @@ export default function Settings() {
     setTestingDividends(true);
     try {
       const result = await apis.settings.sendDividendWatchTest();
-      if (result.ok) toast.success('Test dividend alert published to MQTT');
-      else toast.error('Dividend alert failed — check the broker connection');
+      if (result.ok) toast.success('Test dividend alert sent');
+      else toast.error('Dividend alert failed — check Alert Notifications');
     } catch (err: any) {
       toast.error(err.message || 'Failed to send test dividend alert');
     } finally {
@@ -1013,9 +1046,9 @@ export default function Settings() {
     setTestingNewsWatch(true);
     try {
       const result = await apis.settings.sendNewsWatchTest();
-      if (!result.mqttEnabled) toast.error('Enable MQTT publishing first to send news alerts');
-      else if (result.ok) toast.success('Test news alert published to MQTT');
-      else toast.error('News alert failed — check the broker connection');
+      if (!result.channelEnabled) toast.error('Turn on a notification channel first to send news alerts');
+      else if (result.ok) toast.success('Test news alert sent');
+      else toast.error('News alert failed — check Alert Notifications');
     } catch (err: any) {
       toast.error(err.message || 'Failed to send test news alert');
     } finally {
@@ -1059,9 +1092,9 @@ export default function Settings() {
     setTestingIpoAnnouncement(true);
     try {
       const result = await apis.settings.testIpoAnnouncement();
-      if (!result.mqttEnabled) toast.error('Enable MQTT publishing first to send announcements');
-      else if (result.ok) toast.success('Test IPO announcement published to MQTT');
-      else toast.error('Announcement failed — check the broker connection');
+      if (!result.channelEnabled) toast.error('Turn on a notification channel first to send announcements');
+      else if (result.ok) toast.success('Test IPO announcement sent');
+      else toast.error('Announcement failed — check Alert Notifications');
     } catch (err: any) {
       toast.error(err.message || 'Failed to send IPO announcement');
     } finally {
@@ -1085,12 +1118,49 @@ export default function Settings() {
 
   const handleResetNotif = () => setDraftNotif(savedNotif);
 
+  const handleEnablePush = async () => {
+    setPushBusy(true);
+    try {
+      await enablePushOnThisDevice();
+      setThisEndpoint(await thisDeviceEndpoint());
+      setPushDevices(await apis.settings.getPushDevices());
+      toast.success('Phone notifications turned on for this device');
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to turn on phone notifications');
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleRemovePushDevice = async (device: PushDevice) => {
+    setPushBusy(true);
+    try {
+      // Unsubscribe locally too, or opening the app would sign this device back up.
+      if (device.endpoint === thisEndpoint) {
+        await disablePushOnThisDevice();
+        setThisEndpoint(null);
+      }
+      await apis.settings.removePushDevice(device.id);
+      setPushDevices(await apis.settings.getPushDevices());
+      toast.success(`Removed ${device.device}`);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to remove device');
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
   const handleTestNotif = async () => {
     setTestingNotif(true);
     try {
       const result = await apis.settings.testNotification();
-      if (result.mqtt.ok) toast.success('Test notification published to MQTT');
-      else toast.error(result.mqtt.error || 'Test notification failed');
+      const sent = [result.mqtt.ok && 'MQTT', result.push.ok && 'phone'].filter(Boolean);
+      if (sent.length) toast.success(`Test notification sent to ${sent.join(' and ')}`);
+      if (result.mqtt.enabled && !result.mqtt.ok) toast.error(`MQTT: ${result.mqtt.error || 'publish failed'}`);
+      if (result.push.enabled && !result.push.ok) toast.error(`Phone: ${result.push.error || 'push failed'}`);
+      if (savedNotif.push.enabled && !result.push.enabled) {
+        toast.error('Phone: no device has phone notifications turned on yet');
+      }
     } catch (err: any) {
       toast.error(err.message || 'Failed to send test notification');
     } finally {
@@ -1118,9 +1188,9 @@ export default function Settings() {
     setTestingSummary(true);
     try {
       const result = await apis.settings.testTradingSummary();
-      if (!result.mqttEnabled) toast.error('Enable MQTT publishing first to send summaries');
-      else if (result.published > 0) toast.success(`Published ${result.published} summary message(s) to MQTT`);
-      else toast.error('No summaries published — add holdings or check the broker connection');
+      if (!result.channelEnabled) toast.error('Turn on a notification channel first to send summaries');
+      else if (result.published > 0) toast.success(`Sent ${result.published} summary message(s)`);
+      else toast.error('No summaries sent — add holdings or check Alert Notifications');
     } catch (err: any) {
       toast.error(err.message || 'Failed to send trading summary');
     } finally {
@@ -1831,7 +1901,7 @@ export default function Settings() {
                     size="small"
                     variant="outlined"
                     onClick={handleTestNewsWatch}
-                    disabled={!savedNotif.mqtt.enabled || isNewsWatchDirty || testingNewsWatch}
+                    disabled={!channelOn || isNewsWatchDirty || testingNewsWatch}
                     sx={{ fontSize: '0.78rem', textTransform: 'none' }}
                   >
                     {testingNewsWatch ? 'Sending...' : 'Send now'}
@@ -1916,7 +1986,7 @@ export default function Settings() {
                     size="small"
                     variant="outlined"
                     onClick={handleTestEarnings}
-                    disabled={!savedNotif.mqtt.enabled || isEarningsDirty || testingEarnings}
+                    disabled={!channelOn || isEarningsDirty || testingEarnings}
                     sx={{ fontSize: '0.78rem', textTransform: 'none' }}
                   >
                     {testingEarnings ? 'Sending...' : 'Send now'}
@@ -2008,7 +2078,7 @@ export default function Settings() {
                     size="small"
                     variant="outlined"
                     onClick={handleTestDividends}
-                    disabled={!savedNotif.mqtt.enabled || isDividendsDirty || testingDividends}
+                    disabled={!channelOn || isDividendsDirty || testingDividends}
                     sx={{ fontSize: '0.78rem', textTransform: 'none' }}
                   >
                     {testingDividends ? 'Sending...' : 'Send now'}
@@ -2163,7 +2233,7 @@ export default function Settings() {
                     size="small"
                     variant="outlined"
                     onClick={handleFlushQuietHours}
-                    disabled={!savedNotif.mqtt.enabled || flushingQuietHours}
+                    disabled={!channelOn || flushingQuietHours}
                     sx={{ fontSize: '0.78rem', textTransform: 'none' }}
                   >
                     {flushingQuietHours ? 'Sending...' : 'Send held now'}
@@ -2191,10 +2261,20 @@ export default function Settings() {
 
               <SettingsSection title="Alert Notifications">
                 <SettingRow
-                  label="MQTT Publishing"
-                  description="Publish triggered alerts to an MQTT broker (e.g. for Home Assistant to turn into mobile notifications). Only public data — ticker, price, target — is sent."
+                  label="Send notifications to"
+                  description="Where alerts, reminders and summaries go. MQTT publishes to your broker (e.g. for Home Assistant); Phone sends straight to this app on the devices you turn it on for, encrypted end to end."
                 >
-                  <Switch checked={draftNotif.mqtt.enabled} onChange={(_, checked) => setMqtt({ enabled: checked })} />
+                  <Select
+                    size="small"
+                    value={notifChannel(draftNotif)}
+                    onChange={(e) => setNotifChannel(e.target.value)}
+                    sx={{ minWidth: { xs: '100%', sm: 200 }, fontSize: '0.82rem' }}
+                  >
+                    <MenuItem value="off">Off</MenuItem>
+                    <MenuItem value="mqtt">MQTT</MenuItem>
+                    <MenuItem value="phone">Phone</MenuItem>
+                    <MenuItem value="both">MQTT and phone</MenuItem>
+                  </Select>
                 </SettingRow>
                 {draftNotif.mqtt.enabled && (
                   <>
@@ -2251,6 +2331,67 @@ export default function Settings() {
                     </SettingRow>
                   </>
                 )}
+                {draftNotif.push.enabled && (
+                  <>
+                    {!pushSupported() ? (
+                      <SettingRow
+                        label="This device"
+                        description="Phone notifications need the installed app, opened from its https address."
+                      >
+                        <Typography sx={{ fontSize: '0.78rem', color: 'text.secondary' }}>
+                          Not available here
+                        </Typography>
+                      </SettingRow>
+                    ) : (
+                      !pushDevices?.some((d) => d.endpoint === thisEndpoint) && (
+                        <SettingRow
+                          label="This device"
+                          description="Turn on phone notifications for this browser. Your phone asks for permission once."
+                        >
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            onClick={handleEnablePush}
+                            disabled={pushBusy || pushDevices === null}
+                            sx={{ fontSize: '0.78rem', textTransform: 'none' }}
+                          >
+                            Enable on this device
+                          </Button>
+                        </SettingRow>
+                      )
+                    )}
+                    {pushDevices === null ? (
+                      <Box sx={{ px: 2, py: 1 }}>
+                        <Skeleton variant="rounded" height={36} />
+                      </Box>
+                    ) : pushDevices.length === 0 ? (
+                      <Typography sx={{ fontSize: '0.78rem', color: 'text.secondary', px: 2, py: 1 }}>
+                        No devices yet. Nothing reaches a phone until a device is turned on here.
+                      </Typography>
+                    ) : (
+                      pushDevices.map((device) => (
+                        <SettingRow
+                          key={device.id}
+                          label={device.device}
+                          description={`Added ${moment(device.createdAt).format('MMM D, YYYY')}${
+                            device.endpoint === thisEndpoint ? ' · this device' : ''
+                          }`}
+                        >
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            color="error"
+                            onClick={() => handleRemovePushDevice(device)}
+                            disabled={pushBusy}
+                            sx={{ fontSize: '0.78rem', textTransform: 'none' }}
+                          >
+                            Remove
+                          </Button>
+                        </SettingRow>
+                      ))
+                    )}
+                  </>
+                )}
                 <Stack
                   direction="row"
                   spacing={1}
@@ -2265,7 +2406,7 @@ export default function Settings() {
                     size="small"
                     variant="outlined"
                     onClick={handleTestNotif}
-                    disabled={!savedNotif.mqtt.enabled || isNotifDirty || testingNotif}
+                    disabled={!channelOn || isNotifDirty || testingNotif}
                     sx={{ fontSize: '0.78rem', textTransform: 'none' }}
                   >
                     {testingNotif ? 'Sending...' : 'Send test'}
@@ -2294,7 +2435,7 @@ export default function Settings() {
               <SettingsSection title="Daily Trading Summary">
                 <SettingRow
                   label="Daily Summary Notifications"
-                  description="Publish three daily summaries to MQTT on each trading day (morning ~9:35, midday 12:30, and at market close ET): how the market moved, today's profit/loss per account, and how your largest holdings moved. Personal P&L is sent only to your own broker configured under Alert Notifications."
+                  description="Send three daily summaries on each trading day (morning ~9:35, midday 12:30, and at market close ET): how the market moved, today's profit/loss per account, and how your largest holdings moved. Personal P&L goes only to the channels chosen under Alert Notifications."
                 >
                   <Switch checked={draftSummary.enabled} onChange={(_, checked) => setSummary({ enabled: checked })} />
                 </SettingRow>
@@ -2342,7 +2483,7 @@ export default function Settings() {
                     size="small"
                     variant="outlined"
                     onClick={handleTestSummary}
-                    disabled={!savedNotif.mqtt.enabled || isSummaryDirty || testingSummary}
+                    disabled={!channelOn || isSummaryDirty || testingSummary}
                     sx={{ fontSize: '0.78rem', textTransform: 'none' }}
                   >
                     {testingSummary ? 'Sending...' : 'Send now'}
@@ -2371,7 +2512,7 @@ export default function Settings() {
               <SettingsSection title="IPO Reminders">
                 <SettingRow
                   label="Enable IPO Reminders"
-                  description="Get an MQTT reminder as the listing date approaches for any IPO you mark as watched on the IPO Calendar page."
+                  description="Get a reminder as the listing date approaches for any IPO you mark as watched on the IPO Calendar page."
                 >
                   <Switch
                     checked={draftIpoReminder.enabled}
@@ -2431,7 +2572,7 @@ export default function Settings() {
               <SettingsSection title="IPO Announcements">
                 <SettingRow
                   label="Announce New IPOs"
-                  description="Publish an MQTT message whenever a new company appears on the IPO calendar, with its symbol, name, expected listing date, exchange, and offering details. Public market data only."
+                  description="Get a notification whenever a new company appears on the IPO calendar, with its symbol, name, expected listing date, exchange, and offering details. Public market data only."
                 >
                   <Switch
                     checked={draftIpoAnnouncement.enabled}
@@ -2462,7 +2603,7 @@ export default function Settings() {
                     size="small"
                     variant="outlined"
                     onClick={handleTestIpoAnnouncement}
-                    disabled={!savedNotif.mqtt.enabled || isIpoAnnouncementDirty || testingIpoAnnouncement}
+                    disabled={!channelOn || isIpoAnnouncementDirty || testingIpoAnnouncement}
                     sx={{ fontSize: '0.78rem', textTransform: 'none' }}
                   >
                     {testingIpoAnnouncement ? 'Sending...' : 'Send now'}

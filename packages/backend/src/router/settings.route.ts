@@ -36,6 +36,7 @@ import {
   maskNotificationConfig,
   saveNotificationConfig,
 } from '../models/NotificationConfigModel';
+import { PushSubscriptionDBModel } from '../models/PushSubscriptionModel';
 import {
   getTradingSummaryConfig,
   ITradingSummaryConfig,
@@ -61,6 +62,7 @@ import { earningsReminderService } from '../controller/EarningsReminderService';
 import { dividendWatchService } from '../controller/DividendWatchService';
 import { configureFromSaved, sendTestNotification } from '../controller/NotificationDispatcher';
 import { portfolioValueCalcService } from '../controller/PortfolioValueCalcService';
+import { getVapidPublicKey } from '../controller/PushSender';
 import { scheduledBackupService } from '../controller/ScheduledBackupService';
 import { tradingSummaryService } from '../controller/TradingSummaryService';
 import { isDemoMode } from '../utils/demoMode';
@@ -1034,7 +1036,10 @@ export const SettingsRouter = () => {
       const password =
         typeof mqtt.password === 'string' && !isMaskedPassword(mqtt.password) ? mqtt.password : current.mqtt.password;
 
-      const saved = await saveNotificationConfig({ mqtt: { ...mqtt, password } as INotificationConfig['mqtt'] });
+      const saved = await saveNotificationConfig({
+        mqtt: { ...mqtt, password } as INotificationConfig['mqtt'],
+        push: body.push ?? current.push,
+      });
       await configureFromSaved();
 
       ctx.body = maskNotificationConfig(saved);
@@ -1099,6 +1104,79 @@ export const SettingsRouter = () => {
       logger.log({ level: 'error', message: error.message, label: 'trading-summary test' });
       ctx.status = 500;
       ctx.body = errorBody('Failed to send trading summary', error.message);
+    }
+  });
+
+  // The browser needs this public key to subscribe; the private half never leaves the server.
+  router.get('/settings/push/key', async (ctx) => {
+    try {
+      ctx.body = { publicKey: await getVapidPublicKey() };
+      ctx.status = 200;
+    } catch (error: any) {
+      logger.log({ level: 'error', message: error.message, label: 'push key get' });
+      ctx.status = 500;
+      ctx.body = errorBody('Failed to get push key', error.message);
+    }
+  });
+
+  router.get('/settings/push/devices', async (ctx) => {
+    try {
+      const model = await PushSubscriptionDBModel().initialize();
+      ctx.body = model
+        .getAllRecords()
+        .map(({ id, device, endpoint, createdAt }) => ({ id, device, endpoint, createdAt }));
+      ctx.status = 200;
+    } catch (error: any) {
+      logger.log({ level: 'error', message: error.message, label: 'push devices get' });
+      ctx.status = 500;
+      ctx.body = errorBody('Failed to get devices', error.message);
+    }
+  });
+
+  // Registering the same browser again refreshes its keys rather than adding a second row.
+  router.post('/settings/push/devices', async (ctx) => {
+    try {
+      const body = ctx.request.body as { subscription?: any; device?: string };
+      const endpoint = body?.subscription?.endpoint;
+      const p256dh = body?.subscription?.keys?.p256dh;
+      const auth = body?.subscription?.keys?.auth;
+      if (typeof endpoint !== 'string' || !endpoint.startsWith('https://') || typeof p256dh !== 'string' || typeof auth !== 'string') {
+        ctx.status = 400;
+        ctx.body = errorBody('Invalid request', 'subscription with an https endpoint and p256dh/auth keys is required');
+        return;
+      }
+      const device = String(body.device ?? '').trim().slice(0, 60) || 'Unknown device';
+
+      const model = await PushSubscriptionDBModel().initialize();
+      const existing = model.getAllRecords().find((rec) => rec.endpoint === endpoint);
+      const saved = existing
+        ? await model.updateById(existing.id, { keys: { p256dh, auth }, device })
+        : await model.insertOne({ endpoint, keys: { p256dh, auth }, device });
+
+      ctx.body = { id: saved.id, device: saved.device, endpoint: saved.endpoint, createdAt: saved.createdAt };
+      ctx.status = 200;
+    } catch (error: any) {
+      logger.log({ level: 'error', message: error.message, label: 'push device add' });
+      ctx.status = 500;
+      ctx.body = errorBody('Failed to register device', error.message);
+    }
+  });
+
+  router.delete('/settings/push/devices/:id', async (ctx) => {
+    try {
+      const model = await PushSubscriptionDBModel().initialize();
+      if (!model.findById(ctx.params.id)) {
+        ctx.status = 400;
+        ctx.body = errorBody('Invalid request', 'No such device');
+        return;
+      }
+      await model.deleteById(ctx.params.id);
+      ctx.body = { deleted: ctx.params.id };
+      ctx.status = 200;
+    } catch (error: any) {
+      logger.log({ level: 'error', message: error.message, label: 'push device delete' });
+      ctx.status = 500;
+      ctx.body = errorBody('Failed to remove device', error.message);
     }
   });
 

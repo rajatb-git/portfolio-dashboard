@@ -14,8 +14,7 @@ import { SeenNewsDBModel } from '../models/SeenNewsModel';
 import { PersistentInterval } from '../utils/PersistentInterval';
 import { matchedPatterns, normalizeCompanyName, relatedSymbol } from '../utils/newsRelevance';
 import { logger } from '../utils/winston';
-import { mqttPublisher } from './MqttPublisher';
-import { buildNewsAlertPayload, dispatchNewsAlert } from './NotificationDispatcher';
+import { buildNewsAlertPayload, dispatchNewsAlert, isChannelEnabled } from './NotificationDispatcher';
 
 const LABEL = 'NewsWatchService';
 
@@ -154,8 +153,8 @@ class NewsWatchService {
     if (this.running) return;
     this.running = true;
     try {
-      if (!mqttPublisher.isEnabled()) {
-        logger.log({ level: 'warn', label: LABEL, message: 'Skipped run — MQTT is not enabled' });
+      if (!(await isChannelEnabled())) {
+        logger.log({ level: 'warn', label: LABEL, message: 'Skipped run — no notification channel is on' });
         return;
       }
 
@@ -215,7 +214,7 @@ class NewsWatchService {
 
   // Publish a sample headline immediately, bypassing the schedule, the seen-set
   // and the enabled gate, so the Settings page can offer a "Send now" test.
-  async sendTest(): Promise<{ ok: boolean; mqttEnabled: boolean }> {
+  async sendTest(): Promise<{ ok: boolean; channelEnabled: boolean }> {
     const config = await getNewsWatchConfig();
     const payload = buildNewsAlertPayload({
       symbol: 'TEST',
@@ -228,7 +227,7 @@ class NewsWatchService {
       matchedKeywords: ['earnings', 'guidance'],
     });
     const ok = await dispatchNewsAlert(payload, config.topic);
-    return { ok, mqttEnabled: mqttPublisher.isEnabled() };
+    return { ok, channelEnabled: await isChannelEnabled() };
   }
 
   start(config: INewsWatchConfig): void {

@@ -22,12 +22,15 @@ export interface INotificationHistory {
   title: string;
   message: string;
   topic: string;
-  // Whether the publish actually landed on the broker.
+  // Whether at least one channel got it.
   delivered: boolean;
   // True when quiet hours held or dropped it rather than publishing.
   suppressed: boolean;
   // True when no notification channel was configured, so it was only recorded.
   noChannel?: boolean;
+  // Per channel: whether it got the notification; unset when the channel wasn't in use.
+  mqtt?: boolean;
+  push?: boolean;
   createdAt: string;
 }
 
@@ -40,6 +43,8 @@ export const NotificationHistorySchema: SchemaType = {
   delivered: { type: Boolean, required: false },
   suppressed: { type: Boolean, required: false },
   noChannel: { type: Boolean, required: false },
+  mqtt: { type: Boolean, required: false },
+  push: { type: Boolean, required: false },
   createdAt: { type: String, required: true },
 };
 
