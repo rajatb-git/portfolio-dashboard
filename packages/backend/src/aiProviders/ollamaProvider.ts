@@ -3,15 +3,6 @@ import { recordAiRequest } from '../models/AiRequestLogModel';
 import { logger } from '../utils/winston';
 import { AiProvider, InsightMeta } from './types';
 
-export type OllamaToolCall = { function: { name: string; arguments: Record<string, unknown> } };
-
-export type OllamaChatMessage = {
-  role: 'system' | 'user' | 'assistant' | 'tool';
-  content: string;
-  tool_calls?: OllamaToolCall[];
-  tool_name?: string;
-};
-
 export type OllamaOptions = {
   think?: boolean;
   numCtx?: number;
@@ -20,23 +11,12 @@ export type OllamaOptions = {
   timeoutMs?: number;
 };
 
-export type OllamaChatResult = {
-  message: OllamaChatMessage;
-  promptTokens?: number;
-  numCtx: number;
-};
-
 export type OllamaModelInfo = {
   model: string;
   contextLength?: number;
   capabilities: string[];
   parameterSize?: string;
   quantization?: string;
-};
-
-export type OllamaTool = {
-  type: 'function';
-  function: { name: string; description: string; parameters: Record<string, unknown> };
 };
 
 function normalizeHost(host: string): string {
@@ -84,7 +64,7 @@ const nsToMs = (ns: unknown) => (typeof ns === 'number' ? Math.round(ns / 1e6) :
 
 // Reasoning models that don't use Ollama's `thinking` field inline their
 // reasoning as <think>…</think>; split it out so callers still get bare JSON.
-export function splitInlineThinking(content: string): { content: string; thinking: string } {
+function splitInlineThinking(content: string): { content: string; thinking: string } {
   const blocks = [...content.matchAll(/<think>([\s\S]*?)<\/think>/gi)].map((m) => m[1].trim());
   let rest = content.replace(/<think>[\s\S]*?<\/think>/gi, '');
   // Chat templates that open the think block in the prompt (qwen3 and others)
@@ -250,96 +230,9 @@ export class OllamaProvider implements AiProvider {
       logger.log({ level: 'error', message: `Failed to record AI request: ${err.message}`, label: 'AiRequestLog' });
     }
   }
-
-  async chat(
-    messages: OllamaChatMessage[],
-    tools: OllamaTool[],
-    meta: InsightMeta,
-    tuning: { numCtx?: number; timeoutMs?: number } = {}
-  ): Promise<OllamaChatResult> {
-    const url = `${this.host}/api/chat`;
-    const { numCtx, timeoutMs, body } = this.requestTuning(tuning);
-    const startedAt = Date.now();
-    const log = {
-      feature: meta.feature,
-      provider: this.name,
-      model: this.model,
-      host: this.host,
-      systemPrompt: messages.find((m) => m.role === 'system')?.content ?? '',
-      userPrompt: JSON.stringify(
-        messages.filter((m) => m.role !== 'system'),
-        null,
-        2
-      ),
-      options: JSON.stringify({
-        think: this.think,
-        numCtx,
-        timeoutMs,
-        keepAlive: this.keepAlive,
-        temperature: this.temperature,
-        tools: tools.map((t) => t.function.name),
-      }),
-    };
-
-    const think = await this.thinkField();
-    try {
-      const response = await axios.post(
-        url,
-        {
-          model: this.model,
-          messages,
-          tools,
-          stream: false,
-          ...think,
-          ...body,
-        },
-        { timeout: timeoutMs }
-      );
-      const data = response.data ?? {};
-      const message = data.message;
-      if (!message) throw new Error('No response from Ollama');
-      const split = splitInlineThinking(message.content ?? '');
-      const toolCalls: OllamaToolCall[] = Array.isArray(message.tool_calls) ? message.tool_calls : [];
-      await this.record({
-        ...log,
-        status: 'success',
-        response: toolCalls.length
-          ? `${split.content}\n\nTool calls:\n${JSON.stringify(toolCalls, null, 2)}`.trim()
-          : split.content,
-        thinking: [message.thinking, split.thinking].filter(Boolean).join('\n\n'),
-        error: '',
-        durationMs: Date.now() - startedAt,
-        loadMs: nsToMs(data.load_duration),
-        promptEvalMs: nsToMs(data.prompt_eval_duration),
-        evalMs: nsToMs(data.eval_duration),
-        promptTokens: data.prompt_eval_count,
-        responseTokens: data.eval_count,
-      });
-      return {
-        message: {
-          role: 'assistant',
-          content: split.content,
-          ...(toolCalls.length > 0 && { tool_calls: toolCalls }),
-        },
-        promptTokens: typeof data.prompt_eval_count === 'number' ? data.prompt_eval_count : undefined,
-        numCtx,
-      };
-    } catch (err) {
-      const errorMessage = describeOllamaError(err, url, this.model);
-      await this.record({
-        ...log,
-        status: 'error',
-        response: axios.isAxiosError(err) && err.response?.data ? JSON.stringify(err.response.data) : '',
-        thinking: '',
-        error: errorMessage,
-        durationMs: Date.now() - startedAt,
-      });
-      throw new Error(errorMessage);
-    }
-  }
 }
 
-/** Reads what Ollama knows about a model: its maximum context, and whether it can call tools or think. */
+/** Reads what Ollama knows about a model: its maximum context, and whether it can think. */
 export async function showOllamaModel(host: string, model: string): Promise<OllamaModelInfo> {
   const base = normalizeHost(host || 'http://localhost:11434');
   const url = `${base}/api/show`;

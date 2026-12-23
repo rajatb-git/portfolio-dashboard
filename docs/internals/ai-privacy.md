@@ -52,8 +52,9 @@ The restriction is structural. There is no setting that turns it off, and no
 code path that reaches a hosted API with this data.
 
 **The MCP server** (`router/mcp.route.ts`, `POST /mcp`) is the one deliberate
-exception, built because the user asked for it: it hands the in-app agent's
-tools, with full read and write access, to agents you run yourself. It calls no
+exception, built because the user asked for it: it hands the app's tools
+(`controller/agentTools.ts`), with full read and write access, to agents you
+run yourself. It calls no
 AI provider. It is off by default, needs an access key made in Settings → AI
 Agent → Agent Access (MCP), and that section warns that an agent on a cloud
 model would send your data to its provider.

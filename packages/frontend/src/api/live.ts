@@ -96,7 +96,6 @@ export type AiConfig = {
   ollamaKeepAlive: string;
   ollamaTemperature: number | null;
   ollamaTimeoutSec: number;
-  agentMaxTurns: number;
 };
 
 export type OllamaModelInfo = {

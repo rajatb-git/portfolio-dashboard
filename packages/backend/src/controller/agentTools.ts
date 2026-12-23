@@ -1,23 +1,16 @@
+import type Router from '@koa/router';
 import axios from 'axios';
 import moment from 'moment';
-import type { OllamaTool, OllamaToolCall } from '../aiProviders/ollamaProvider';
 
-// Named tools for the questions people actually ask. Small local models pick a
-// tool by its name and description; given only a generic "call any route"
-// tool and a list of paths, they reached for web_search or guessed a URL
-// instead, so the common reads each get a tool of their own. call_api stays
-// as the fallback for everything else.
+// The tools the MCP server (router/mcp.route.ts) gives the user's own agents.
+// Small local models pick a tool by its name and description; given only a
+// generic "call any route" tool and a list of paths, they reached for web_search
+// or guessed a URL instead, so the common reads each get a tool of their own.
+// call_api stays as the fallback for everything else.
 
 // /settings/mcp is blocked so an agent holding the MCP key can't rotate it or turn the server off.
 // /settings/push: an agent that registered its own push endpoint would receive every notification.
-export const BLOCKED_PATHS = [
-  /^\/agent\//,
-  /^\/debug\//,
-  /^\/settings\/db\/import/,
-  /^\/mcp/,
-  /^\/settings\/mcp/,
-  /^\/settings\/push/,
-];
+const BLOCKED_PATHS = [/^\/debug\//, /^\/settings\/db\/import/, /^\/mcp/, /^\/settings\/mcp/, /^\/settings\/push/];
 
 const PENDING_RETRY_MS = 2_000;
 const PENDING_MAX_WAIT_MS = 20_000;
@@ -30,12 +23,10 @@ type ToolSpec = {
   description: string;
   parameters?: Record<string, { type: string; description: string; enum?: string[]; items?: object }>;
   required?: string[];
-  /** Changes the user's data, so the in-app chat asks before running it. */
-  write?: true;
   run: (args: Args, ctx: ToolContext) => Promise<string>;
 };
 
-export function truncate(text: string, limit: number): string {
+function truncate(text: string, limit: number): string {
   return text.length > limit
     ? `${text.slice(0, limit)}\n… truncated ${text.length - limit} characters. Ask for something narrower if you need more.`
     : text;
@@ -682,7 +673,6 @@ const SPECS: ToolSpec[] = [
       date: DATE,
     },
     required: ['symbol', 'qty', 'price'],
-    write: true,
     run: (a, ctx) => recordTrade('buy', a, ctx),
   },
   {
@@ -698,7 +688,6 @@ const SPECS: ToolSpec[] = [
       lotMethod: LOT_METHOD,
     },
     required: ['symbol', 'qty', 'price'],
-    write: true,
     run: (a, ctx) => recordTrade('sell', a, ctx),
   },
   {
@@ -716,7 +705,6 @@ const SPECS: ToolSpec[] = [
       date: DATE,
     },
     required: ['action', 'amount'],
-    write: true,
     run: async (a, ctx) => {
       const account = await findAccount(a, ctx);
       const result = await sendData('POST', `/accounts/${encodeURIComponent(account.id)}/cash`, ctx, {
@@ -733,7 +721,6 @@ const SPECS: ToolSpec[] = [
     description: 'Create a price alert on a symbol.',
     parameters: ALERT_FIELDS,
     required: ['symbol', 'direction'],
-    write: true,
     run: async (a, ctx) =>
       asJson(await sendData('PUT', '/alerts', ctx, { type: 'stock', condition: 'price', ...a }), ctx),
   },
@@ -742,7 +729,6 @@ const SPECS: ToolSpec[] = [
     description: 'Change an alert. Pass its id from get_alerts and only the fields to change.',
     parameters: { id: ALERT_ID, ...ALERT_FIELDS },
     required: ['id'],
-    write: true,
     run: async (a, ctx) => {
       const id = str(a.id);
       const alerts = await getData<Array<{ id: string }>>('/alerts', ctx);
@@ -757,7 +743,6 @@ const SPECS: ToolSpec[] = [
     description: 'Delete an alert by its id from get_alerts.',
     parameters: { id: ALERT_ID },
     required: ['id'],
-    write: true,
     run: async (a, ctx) => asJson(await sendData('DELETE', `/alerts/${encodeURIComponent(str(a.id))}`, ctx), ctx),
   },
   {
@@ -766,7 +751,6 @@ const SPECS: ToolSpec[] = [
       "Replace the user's note on a symbol. To add to it, read it with get_note first. Empty text deletes the note.",
     parameters: { symbol: SYMBOL, text: { type: 'string', description: 'The whole new note' } },
     required: ['symbol', 'text'],
-    write: true,
     run: async (a, ctx) =>
       asJson(
         await sendData('POST', `/notes/${encodeURIComponent(symbolArg(a))}`, ctx, { body: String(a.text ?? '') }),
@@ -789,7 +773,6 @@ const SPECS: ToolSpec[] = [
       },
     },
     required: ['targets'],
-    write: true,
     run: async (a, ctx) => asJson(await sendData('POST', '/rebalance/targets', ctx, { targets: a.targets }), ctx),
   },
   {
@@ -801,7 +784,6 @@ const SPECS: ToolSpec[] = [
       date: { type: 'string', description: 'IPO date, YYYY-MM-DD, as in get_ipo_calendar' },
     },
     required: ['symbol', 'name', 'date'],
-    write: true,
     run: async (a, ctx) =>
       asJson(
         await sendData('PUT', `/live/ipos/${encodeURIComponent(symbolArg(a))}/watch`, ctx, {
@@ -816,14 +798,13 @@ const SPECS: ToolSpec[] = [
     description: 'Stop watching an IPO.',
     parameters: { symbol: SYMBOL },
     required: ['symbol'],
-    write: true,
     run: async (a, ctx) =>
       asJson(await sendData('DELETE', `/live/ipos/${encodeURIComponent(symbolArg(a))}/watch`, ctx), ctx),
   },
   {
     name: 'call_api',
     description:
-      'Call any other Portfolio Dashboard route listed in the system prompt, by path (for example /analytics/correlation). Use the named tools first. GET runs immediately; any other method changes data and waits for the user to approve it.',
+      'Call any other Portfolio Dashboard route by path (for example /analytics/correlation). Use the named tools first. Any method other than GET changes data.',
     parameters: {
       method: { type: 'string', description: 'HTTP method', enum: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] },
       path: { type: 'string', description: 'Path only, with any query string, e.g. /analytics/correlation' },
@@ -849,28 +830,38 @@ const SPECS: ToolSpec[] = [
   },
 ];
 
-export const AGENT_TOOLS: OllamaTool[] = SPECS.map((spec) => ({
-  type: 'function',
-  function: {
-    name: spec.name,
-    description: spec.description,
-    parameters: { type: 'object', properties: spec.parameters ?? {}, required: spec.required ?? [] },
-  },
+export const AGENT_TOOLS = SPECS.map((spec) => ({
+  name: spec.name,
+  description: spec.description,
+  inputSchema: { type: 'object' as const, properties: spec.parameters ?? {}, required: spec.required ?? [] },
 }));
 
-export function needsApproval(call: OllamaToolCall): boolean {
-  if (call.function.name === 'call_api') return str(call.function.arguments?.method).toUpperCase() !== 'GET';
-  return SPECS.find((s) => s.name === call.function.name)?.write === true;
-}
-
-export async function runAgentTool(call: OllamaToolCall, ctx: ToolContext): Promise<string> {
-  const spec = SPECS.find((s) => s.name === call.function.name);
+export async function runAgentTool(name: string, args: Args, ctx: ToolContext): Promise<string> {
+  const spec = SPECS.find((s) => s.name === name);
   if (!spec) {
-    return `Error: there is no tool called "${call.function.name}". Use one of: ${SPECS.map((s) => s.name).join(', ')}.`;
+    return `Error: there is no tool called "${name}". Use one of: ${SPECS.map((s) => s.name).join(', ')}.`;
   }
   try {
-    return await spec.run(call.function.arguments ?? {}, ctx);
+    return await spec.run(args, ctx);
   } catch (err: any) {
     return err instanceof ToolError ? `Error: ${err.message}` : `Error: ${err?.message ?? 'tool failed'}`;
   }
 }
+
+let apiRoutes: string[] = [];
+
+// Called once at startup with every router, so call_api can list the routes it may use.
+export function registerAgentRoutes(routers: Router[]): void {
+  const seen = new Set<string>();
+  for (const router of routers) {
+    for (const layer of router.stack) {
+      const methods = layer.methods.filter((m) => m !== 'HEAD');
+      if (typeof layer.path !== 'string' || methods.length === 0) continue;
+      if (BLOCKED_PATHS.some((re) => re.test(layer.path as string))) continue;
+      seen.add(`${methods.join('|')} ${layer.path}`);
+    }
+  }
+  apiRoutes = [...seen].sort((a, b) => a.split(' ')[1].localeCompare(b.split(' ')[1]));
+}
+
+export const listApiRoutes = (): string[] => apiRoutes;

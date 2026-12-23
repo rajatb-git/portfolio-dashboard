@@ -76,12 +76,13 @@ provider is governed by the
 [AI data-privacy rule](/internals/ai-privacy) — in short, anything touching
 your positions requires Ollama.
 
-### Alert Notifications (MQTT)
+### Alert Notifications
 
-Broker URL, credentials, default topic, QoS and retain flag. This is the
-transport every notification service publishes through — see
+Where every notification goes: MQTT, the phone (Web Push to the installed
+app), or both. MQTT takes a broker URL, credentials, default topic, QoS and
+retain flag; the phone lists the devices it is enabled on. See
 [Alerts & notifications](/features/alerts). Browser price alerts can be enabled
-separately and do not need a broker.
+separately and need neither.
 
 ### Notification services
 

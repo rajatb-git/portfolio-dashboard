@@ -38,15 +38,3 @@ export function formatDuration(ms: number): string {
   if (ms < 60_000) return `${(ms / 1000).toFixed(ms < 10_000 ? 2 : 1)} s`;
   return `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`;
 }
-
-const LOCAL_HOST =
-  /^(localhost|127\.|0\.0\.0\.0|\[?::1\]?|host\.docker\.internal|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|[^.]+$|.+\.local$)/i;
-
-/** Whether an Ollama URL points at this machine or the local network, rather than a server elsewhere. */
-export function isLocalHost(url: string): boolean {
-  try {
-    return LOCAL_HOST.test(new URL(url).hostname);
-  } catch {
-    return false;
-  }
-}

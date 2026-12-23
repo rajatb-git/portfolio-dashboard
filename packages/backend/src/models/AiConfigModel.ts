@@ -18,7 +18,6 @@ export interface IAiConfig {
   /** null leaves the model's own default in place. */
   ollamaTemperature: number | null;
   ollamaTimeoutSec: number;
-  agentMaxTurns: number;
 }
 
 export const AiConfigSchema: SchemaType = {
@@ -35,14 +34,12 @@ export const AiConfigSchema: SchemaType = {
   ollamaKeepAlive: { type: String, required: false },
   ollamaTemperature: { type: Number, required: false },
   ollamaTimeoutSec: { type: Number, required: false },
-  agentMaxTurns: { type: Number, required: false },
 };
 
 export const OLLAMA_LIMITS = {
   numCtx: { min: 2048, max: 262144 },
   temperature: { min: 0, max: 2 },
   timeoutSec: { min: 30, max: 1800 },
-  agentMaxTurns: { min: 2, max: 30 },
 } as const;
 
 const KEEP_ALIVE = /^(-1|0|\d+(\.\d+)?(s|m|h))$/;
@@ -66,7 +63,6 @@ export function normalizeOllamaTuning(raw: Partial<IAiConfig>, fallback: IAiConf
     ollamaKeepAlive: KEEP_ALIVE.test(keepAlive) ? keepAlive : fallback.ollamaKeepAlive,
     ollamaTemperature: Number.isFinite(temperature as number) ? (temperature as number) : null,
     ollamaTimeoutSec: clampInt(raw.ollamaTimeoutSec, fallback.ollamaTimeoutSec, OLLAMA_LIMITS.timeoutSec),
-    agentMaxTurns: clampInt(raw.agentMaxTurns, fallback.agentMaxTurns, OLLAMA_LIMITS.agentMaxTurns),
   };
 }
 
@@ -84,7 +80,6 @@ export const DEFAULT_AI_CONFIG: IAiConfig = {
   ollamaKeepAlive: '30m',
   ollamaTemperature: null,
   ollamaTimeoutSec: 180,
-  agentMaxTurns: 10,
 };
 
 export async function getAiConfig(): Promise<IAiConfig> {

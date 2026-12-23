@@ -10,7 +10,7 @@ import cors from '@koa/cors';
 import Koa from 'koa';
 import KoaBodyParser from 'koa-bodyparser';
 import KoaHelmet from 'koa-helmet';
-import { registerAgentRoutes } from './controller/AgentChatController';
+import { registerAgentRoutes } from './controller/agentTools';
 import { alertMonitorService } from './controller/AlertMonitorService';
 import { dividendWatchService } from './controller/DividendWatchService';
 import { earningsReminderService } from './controller/EarningsReminderService';
@@ -35,7 +35,6 @@ import { getScheduledBackupConfig } from './models/ScheduledBackupConfigModel';
 import { getTradingSummaryConfig } from './models/TradingSummaryConfigModel';
 import { getValueCalcConfig } from './models/ValueCalcConfigModel';
 import { AccountsRouter } from './router/accounts.route';
-import { AgentRouter } from './router/agent.route';
 import { AiImportRouter } from './router/aiImport.route';
 import { AlertsRouter } from './router/alerts.route';
 import { AnalyticsRouter } from './router/analytics.route';
@@ -105,7 +104,6 @@ const routers = [
   AiImportRouter(),
   ImportRouter(),
   DatabaseRouter(),
-  AgentRouter(),
   McpRouter(),
   DebugRouter(),
 ];

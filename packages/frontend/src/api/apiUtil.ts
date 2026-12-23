@@ -41,7 +41,7 @@ type StreamOptions = {
 };
 
 // axios buffers whole responses in the browser, so long-lived NDJSON streams
-// (agent replies, the server request tail) go through fetch instead.
+// (the server request tail) go through fetch instead.
 export const streamNdjson = async <T>(
   url: string,
   onEvent: (event: T) => void,

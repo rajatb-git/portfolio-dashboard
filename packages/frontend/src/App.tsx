@@ -221,7 +221,7 @@ function Toasts() {
       pauseOnHover
       theme={resolvedMode}
       stacked
-      // Clears the floating agent/monitor button in the same corner.
+      // Clears the floating request monitor button in the same corner.
       style={{ bottom: 'calc(88px + var(--pd-tabbar, 0px) + env(safe-area-inset-bottom))' }}
     />
   );

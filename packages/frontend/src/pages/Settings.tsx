@@ -142,7 +142,6 @@ const TEMPERATURE_OPTIONS: Array<{ label: string; value: number | null }> = [
   { label: '1.0 (most varied)', value: 1 },
 ];
 const TIMEOUT_OPTIONS = [60, 120, 180, 300, 600, 900];
-const AGENT_TURN_OPTIONS = [5, 10, 15, 20, 30];
 
 /** Keeps a saved value that isn't one of the presets selectable instead of showing a blank field. */
 function withCurrent<T>(options: T[], current: T): T[] {
@@ -156,11 +155,8 @@ function describeOllamaModel(info: OllamaModelInfo, draft: AiConfig): { text: st
     info.contextLength && `context up to ${info.contextLength.toLocaleString()} tokens`,
   ].filter(Boolean);
   const can = (capability: string) => info.capabilities.includes(capability);
-  const supports = [can('tools') ? 'Calls tools' : null, can('thinking') ? 'Can think' : null].filter(Boolean);
+  const supports = can('thinking') ? ['Can think'] : [];
   const warnings: string[] = [];
-  if (info.capabilities.length > 0 && !can('tools')) {
-    warnings.push("This model can't call tools, so the portfolio agent won't work with it. AI insights still will.");
-  }
   if (draft.ollamaThink && info.capabilities.length > 0 && !can('thinking')) {
     warnings.push("Capture thinking is on, but this model doesn't think. Its requests will be rejected; turn it off.");
   }
@@ -2954,7 +2950,7 @@ export default function Settings() {
                         </SettingRow>
                         <SettingRow
                           label="Context window"
-                          description={`How much text the model reads at once. Larger lets the agent keep more of a conversation and longer lookups, but uses more GPU memory and runs slower.${
+                          description={`How much text the model reads at once. Larger fits longer prompts, such as imported statements, but uses more GPU memory and runs slower.${
                             modelInfo?.contextLength
                               ? ` This model supports up to ${modelInfo.contextLength.toLocaleString()} tokens.`
                               : ''
@@ -2993,10 +2989,7 @@ export default function Settings() {
                             ))}
                           </Select>
                         </SettingRow>
-                        <SettingRow
-                          label="Temperature"
-                          description="Lower answers are more consistent. The agent picks tools most reliably between 0 and 0.2."
-                        >
+                        <SettingRow label="Temperature" description="Lower answers are more consistent.">
                           <Select
                             size="small"
                             value={
@@ -3036,23 +3029,6 @@ export default function Settings() {
                                 {seconds < 60
                                   ? `${seconds} seconds`
                                   : `${seconds / 60} minute${seconds === 60 ? '' : 's'}`}
-                              </MenuItem>
-                            ))}
-                          </Select>
-                        </SettingRow>
-                        <SettingRow
-                          label="Agent steps per answer"
-                          description="How many times the portfolio agent may think and look things up for one question. When it runs out, it answers from what it found."
-                        >
-                          <Select
-                            size="small"
-                            value={draftAiConfig.agentMaxTurns}
-                            onChange={(e) => updateDraft({ agentMaxTurns: Number(e.target.value) })}
-                            sx={{ minWidth: { xs: '100%', sm: 200 }, fontSize: '0.82rem' }}
-                          >
-                            {withCurrent(AGENT_TURN_OPTIONS, draftAiConfig.agentMaxTurns).map((turns) => (
-                              <MenuItem key={turns} value={turns}>
-                                {turns} steps
                               </MenuItem>
                             ))}
                           </Select>
