@@ -15,8 +15,8 @@ participating, you agree to uphold it.
 
 ## Getting set up
 
-Requires **Node ≥ 22** and **pnpm** (the repo pins a version via
-`packageManager` — run `corepack enable` and pnpm will match it).
+Requires **Node ≥ 26** and **pnpm** (the repo pins a version via
+`packageManager` — run `npm install -g pnpm` and pnpm will match it).
 
 ```sh
 # 1. Fork and clone

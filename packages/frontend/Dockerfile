@@ -1,11 +1,11 @@
-FROM node:22-slim AS base
+FROM node:26-slim AS base
 COPY . /app
 WORKDIR /app
 
 FROM base AS build
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+RUN npm install -g pnpm@11.1.1
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install
 ARG VITE_DB_HOST=/api
 ENV VITE_DB_HOST=$VITE_DB_HOST

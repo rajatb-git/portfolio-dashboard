@@ -59,7 +59,7 @@ for a single ticker. This is enforced in the code, not just documented — see
 
 ## Requirements at a glance
 
-- **Node ≥ 22** and **pnpm** (or Docker, if you would rather not install Node)
+- **Node ≥ 26** and **pnpm** (or Docker, if you would rather not install Node)
 - A reachable **MongoDB** instance — the backend does not start without one
 - A free **[Finnhub](https://finnhub.io/) API key** for market data
 - *Optional:* a Claude or Gemini API key, or a local

@@ -8,8 +8,8 @@ run containers than install Node, skip to
 
 | Requirement | Notes |
 |---|---|
-| **Node ≥ 22** | The repo pins its own pnpm version via `packageManager` |
-| **pnpm** | `corepack enable` is enough — pnpm will match the pinned version |
+| **Node ≥ 26** | The repo pins its own pnpm version via `packageManager` |
+| **pnpm** | `npm install -g pnpm` is enough — pnpm will match the pinned version |
 | **MongoDB** | Any reachable instance: local, LAN, Docker or Atlas. The backend will not start without it |
 | **Finnhub API key** | Free tier is fine — [finnhub.io](https://finnhub.io/) |
 
