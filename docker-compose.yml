@@ -1,8 +1,8 @@
 services:
   backend:
-    # image: ghcr.io/rajatb-git/portfolio-dashboard/backend:${TAG:-latest}
+    pull_policy: build
     build:
-      context: ./packages/backend
+      context: https://github.com/rajatb-git/portfolio-dashboard.git#develop:packages/backend
       dockerfile: Dockerfile
     container_name: portfolio-backend
     restart: unless-stopped
@@ -22,9 +22,9 @@ services:
       - backend-storage:/app/storage
 
   frontend:
-    # image: ghcr.io/rajatb-git/portfolio-dashboard/frontend:${TAG:-latest}
+    pull_policy: build
     build:
-      context: ./packages/frontend
+      context: https://github.com/rajatb-git/portfolio-dashboard.git#develop:packages/frontend
       dockerfile: Dockerfile
       args:
         VITE_DB_HOST: /api
