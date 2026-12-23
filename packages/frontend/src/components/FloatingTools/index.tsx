@@ -1,17 +1,14 @@
-import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
-import SpeedDial from '@mui/material/SpeedDial';
-import SpeedDialAction from '@mui/material/SpeedDialAction';
+import Fab from '@mui/material/Fab';
 import { useTheme } from '@mui/material/styles';
+import Tooltip from '@mui/material/Tooltip';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import * as React from 'react';
 
 import { Iconify } from '@/components/Iconify';
-import { BRAND, DATA_ACCENT, MOTION, SHADOW } from '@/components/ThemeRegistry/tokens';
+import { BRAND, MOTION, SHADOW } from '@/components/ThemeRegistry/tokens';
 
-import AgentChat from './AgentChat';
 import RequestMonitor from './RequestMonitor';
-import { useAgentConversation } from './useAgentConversation';
 
 const MONITOR_OPEN_KEY = 'debug_monitor_open';
 const SPLIT_KEY = 'debug_monitor_split';
@@ -121,101 +118,33 @@ function SplitHandle({
   );
 }
 
-function ToolsDial({
-  monitorOpen,
-  onToggleMonitor,
-  onOpenChat,
-  attention,
-}: {
-  monitorOpen: boolean;
-  onToggleMonitor: () => void;
-  onOpenChat: () => void;
-  attention: boolean;
-}) {
+function MonitorButton({ monitorOpen, onToggle }: { monitorOpen: boolean; onToggle: () => void }) {
   const theme = useTheme();
-  const [open, setOpen] = React.useState(false);
   const mode = theme.palette.mode;
-
-  const actions = [
-    { key: 'chat', icon: 'tabler:message-chatbot', label: 'Ask the agent', onClick: onOpenChat },
-    {
-      key: 'monitor',
-      icon: monitorOpen ? 'tabler:layout-sidebar-right-collapse' : 'tabler:activity',
-      label: monitorOpen ? 'Close request monitor' : 'Open request monitor',
-      onClick: onToggleMonitor,
-    },
-  ];
+  const label = monitorOpen ? 'Close request monitor' : 'Open request monitor';
 
   return (
-    <SpeedDial
-      ariaLabel="Agent and request monitor"
-      open={open}
-      onOpen={(_e, reason) => {
-        // Hover-open would fire on every pass of the mouse to the corner.
-        if (reason !== 'mouseEnter') setOpen(true);
-      }}
-      onClose={(_e, reason) => {
-        if (reason !== 'mouseLeave') setOpen(false);
-      }}
-      icon={
-        <Badge
-          variant="dot"
-          invisible={!attention || open}
-          overlap="circular"
-          sx={{ '& .MuiBadge-dot': { bgcolor: DATA_ACCENT[mode].main, width: 10, height: 10, borderRadius: 5 } }}
-        >
-          <Iconify
-            icon={open ? 'tabler:x' : 'tabler:sparkles'}
-            width={24}
-            sx={{
-              transition: `transform ${MOTION.normal} ${MOTION.easeOut}`,
-              transform: open ? 'rotate(90deg)' : 'none',
-            }}
-          />
-        </Badge>
-      }
-      FabProps={{
-        sx: {
+    <Tooltip title={label} placement="left">
+      <Fab
+        aria-label={label}
+        onClick={onToggle}
+        sx={{
+          position: 'fixed',
+          right: { xs: 16, sm: 24 },
+          bottom: {
+            xs: 'calc(16px + var(--pd-tabbar, 0px) + env(safe-area-inset-bottom))',
+            sm: 'calc(24px + var(--pd-tabbar, 0px))',
+          },
+          zIndex: theme.zIndex.appBar + 5,
           background: BRAND.gradient,
           color: '#fff',
           boxShadow: `${SHADOW[mode].md}, ${BRAND.glow}`,
           '&:hover': { background: BRAND.gradient, filter: 'brightness(1.08)' },
-        },
-      }}
-      sx={{
-        position: 'fixed',
-        right: { xs: 16, sm: 24 },
-        bottom: {
-          xs: 'calc(16px + var(--pd-tabbar, 0px) + env(safe-area-inset-bottom))',
-          sm: 'calc(24px + var(--pd-tabbar, 0px))',
-        },
-        zIndex: theme.zIndex.appBar + 5,
-        '& .MuiSpeedDialAction-staticTooltipLabel': {
-          whiteSpace: 'nowrap',
-          fontSize: '0.8125rem',
-          fontWeight: 500,
-          bgcolor: 'background.paper',
-          color: 'text.primary',
-          border: `1px solid ${theme.palette.divider}`,
-          boxShadow: SHADOW[mode].sm,
-        },
-      }}
-    >
-      {actions.map((action) => (
-        <SpeedDialAction
-          key={action.key}
-          icon={<Iconify icon={action.icon} width={20} />}
-          onClick={() => {
-            setOpen(false);
-            action.onClick();
-          }}
-          slotProps={{
-            tooltip: { title: action.label, open: true },
-            fab: { 'aria-label': action.label, sx: { bgcolor: 'background.paper', color: 'text.primary' } },
-          }}
-        />
-      ))}
-    </SpeedDial>
+        }}
+      >
+        <Iconify icon={monitorOpen ? 'tabler:layout-sidebar-right-collapse' : 'tabler:activity'} width={24} />
+      </Fab>
+    </Tooltip>
   );
 }
 
@@ -227,16 +156,13 @@ function ToolsDial({
  */
 export default function FloatingTools({ children }: { children: React.ReactNode }) {
   const theme = useTheme();
-  const phone = useMediaQuery(theme.breakpoints.down('sm'));
   const stacked = useMediaQuery(theme.breakpoints.down('md'));
   const [monitorOpen, setMonitorOpen] = React.useState(() => readStored(MONITOR_OPEN_KEY) === 'true');
   const [split, setSplit] = React.useState(() => {
     const stored = Number(readStored(SPLIT_KEY));
     return stored >= MIN_SPLIT && stored <= MAX_SPLIT ? stored : stacked ? 0.55 : 0.6;
   });
-  const [chatOpen, setChatOpen] = React.useState(false);
   const [narrow, setNarrow] = React.useState(false);
-  const conversation = useAgentConversation();
   const containerRef = React.useRef<HTMLDivElement>(null);
   const paneRef = React.useRef<HTMLDivElement>(null);
 
@@ -299,18 +225,7 @@ export default function FloatingTools({ children }: { children: React.ReactNode 
           }
         >
           {children}
-          <ToolsDial
-            monitorOpen={monitorOpen}
-            onToggleMonitor={toggleMonitor}
-            onOpenChat={() => setChatOpen(true)}
-            attention={!chatOpen && (conversation.pending !== null || conversation.running)}
-          />
-          <AgentChat
-            open={chatOpen}
-            onClose={() => setChatOpen(false)}
-            fullScreen={phone}
-            conversation={conversation}
-          />
+          <MonitorButton monitorOpen={monitorOpen} onToggle={toggleMonitor} />
         </Box>
 
         {monitorOpen && (

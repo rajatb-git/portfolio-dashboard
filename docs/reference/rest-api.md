@@ -214,8 +214,7 @@ where `rows` hold the file's raw values (`symbol`, `name`, `qty`, `price`,
 |---|---|---|
 | `POST` | `/mcp` | MCP server (Streamable HTTP, stateless) for your own agents. Needs `Authorization: Bearer <MCP access key>`. `403` while it's off, `401` for a missing or wrong key |
 
-It offers the same tools as the in-app agent chat (`controller/agentTools.ts`), and they run
-without asking. `GET /mcp` answers `405`.
+Its tools live in `controller/agentTools.ts`, and they run without asking. `GET /mcp` answers `405`.
 
 ## Settings
 

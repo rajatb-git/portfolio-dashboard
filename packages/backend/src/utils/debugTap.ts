@@ -114,7 +114,7 @@ function fullUrl(config: InternalAxiosRequestConfig): string {
 }
 
 // Every external API module uses the default axios instance, so one pair of
-// interceptors sees all outbound traffic (Finnhub, NASDAQ, Ollama, the agent).
+// interceptors sees all outbound traffic (Finnhub, NASDAQ, Ollama, the MCP tools).
 export function installOutboundTap(): void {
   axios.interceptors.request.use((config) => {
     const entry: TapEntry = {

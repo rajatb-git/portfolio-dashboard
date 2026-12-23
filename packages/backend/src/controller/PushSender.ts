@@ -51,7 +51,7 @@ export async function getVapidPublicKey(): Promise<string> {
 
 // Sends to every registered device and resolves true when at least one got it.
 // The payload is encrypted for each device, so the push service can't read it.
-export async function sendPush(msg: PushMessage): Promise<boolean> {
+async function sendPush(msg: PushMessage): Promise<boolean> {
   const vapid = await getVapidKeys();
   const model = await PushSubscriptionDBModel().initialize();
   const body = JSON.stringify({ ...msg, url: '/notifications' });
