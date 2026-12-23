@@ -10,8 +10,8 @@ The project follows the
 
 ## Getting set up
 
-Requires **Node ≥ 22** and **pnpm** (`corepack enable` picks up the pinned
-version).
+Requires **Node ≥ 26** and **pnpm** (`npm install -g pnpm`, which then picks
+up the pinned version).
 
 ```sh
 git clone https://github.com/<your-user>/portfolio-dashboard.git

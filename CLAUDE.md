@@ -33,7 +33,7 @@ The MCP server (`router/mcp.route.ts`, `POST /mcp`) is the other sanctioned exce
 | Backend | Koa 3, TypeScript, MongoDB (centralized — see `MONGO_URI`), winston, axios, archiver/unzipper |
 | AI | `@anthropic-ai/sdk`, `@google/genai`, Ollama HTTP |
 | Linter/formatter | Biome |
-| Node | >=22 |
+| Node | >=26 |
 
 ## Layout
 

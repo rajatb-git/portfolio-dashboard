@@ -69,7 +69,7 @@ you ask.
 
 ## Quick start
 
-**Prerequisites:** Node ≥ 22, pnpm, a reachable MongoDB, and a free
+**Prerequisites:** Node ≥ 26, pnpm, a reachable MongoDB, and a free
 [Finnhub](https://finnhub.io/) API key.
 
 ```sh
@@ -140,7 +140,7 @@ scheduled services for alerts, snapshots and backups. Full write-up in
 | **Backend** | Koa 3, TypeScript, MongoDB, winston, MQTT, archiver/unzipper |
 | **AI** | `@anthropic-ai/sdk` (Claude), `@google/genai` (Gemini), Ollama — pluggable at runtime |
 | **Market data** | Finnhub (quotes, fundamentals, news, IPOs), NASDAQ (price history) |
-| **Tooling** | pnpm workspaces, Biome, VitePress, Docker Compose, GitHub Actions, Node ≥ 22 |
+| **Tooling** | pnpm workspaces, Biome, VitePress, Docker Compose, GitHub Actions, Node ≥ 26 |
 
 ## Project structure
 
