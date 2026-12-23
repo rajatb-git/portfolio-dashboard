@@ -140,9 +140,19 @@ phone counts as a channel only once at least one device is enabled.
 The backend sends each notification as a Web Push message through the
 browser's push service (Google's, for Chrome on Android), which delivers it
 even when the app is closed. The phone never calls back to the app's server
-to receive it, so delivery is the same at home and away; tapping a
-notification opens the **Notifications** page, which needs the app to be
-reachable.
+to receive it, so delivery is the same at home and away. Opening the page a
+notification links to needs the app to be reachable.
+
+Tapping a notification opens what it is about:
+
+| Notification | Opens |
+|---|---|
+| Price alert, holding move or spike, earnings, dividend | **Research** for that symbol |
+| Portfolio move | **Dashboard** |
+| News | The article, in the browser (Research for the symbol if there's no link) |
+| IPO reminder or announcement | That IPO's page (the **IPO Calendar** if it has no symbol yet) |
+| Daily summary | **Today** |
+| Quiet-hours digest, test | **Notifications** |
 
 - The payload (title and message) is encrypted for each device, so the push
   service can't read it.

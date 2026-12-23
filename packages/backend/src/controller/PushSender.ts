@@ -19,7 +19,8 @@ const VapidSchema: SchemaType = {
   privateKey: { type: String, required: true },
 };
 
-export type PushMessage = { title: string; message: string; kind: string };
+// url is where tapping the notification goes: an app path, or a web page for news.
+export type PushMessage = { title: string; message: string; kind: string; url: string };
 
 let enabled = false;
 
@@ -54,7 +55,7 @@ export async function getVapidPublicKey(): Promise<string> {
 async function sendPush(msg: PushMessage): Promise<boolean> {
   const vapid = await getVapidKeys();
   const model = await PushSubscriptionDBModel().initialize();
-  const body = JSON.stringify({ ...msg, url: '/notifications' });
+  const body = JSON.stringify(msg);
 
   const results = await Promise.all(
     model.getAllRecords().map(async (sub) => {
