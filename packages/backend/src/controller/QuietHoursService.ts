@@ -116,7 +116,7 @@ class QuietHoursService {
     // The phone gets the title and breakdown only; the item list is too large for a push.
     const [mqtt, push] = await Promise.all([
       mqttPublisher.isEnabled() ? mqttPublisher.publish(JSON.stringify(payload), topic) : undefined,
-      pushIfOn({ title: payload.title, message: payload.message, kind: 'digest' }),
+      pushIfOn({ title: payload.title, message: payload.message, kind: 'digest', url: '/notifications' }),
     ]);
     const ok = mqtt === true || push === true;
     try {

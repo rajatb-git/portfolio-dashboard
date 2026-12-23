@@ -115,7 +115,8 @@ function IPODetail() {
     setIpoError(null);
     apis.live
       .getIPOs()
-      .then((list) => setIpo(list.find((x) => x.id === id)))
+      // Notifications link by symbol: stored ids change each time the calendar is refetched.
+      .then((list) => setIpo(list.find((x) => x.id === id || x.symbol === id)))
       .catch((err) => {
         setIpoError(err.message || 'Failed to load IPO');
         toast.error(err.message || 'Failed to load IPO');

@@ -12,15 +12,17 @@ self.addEventListener('push', (event) => {
   );
 });
 
-// Tapping a notification brings the app forward on the Notifications page.
+// Tapping a notification opens the page it is about. App pages reuse the open
+// app window; a news article opens in the browser so the app stays where it was.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = event.notification.data?.url || '/notifications';
+  const url = new URL(event.notification.data?.url || '/notifications', self.location.origin);
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
-      const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
-      if (open) return open.focus().then(() => open.navigate(url));
-      return self.clients.openWindow(url);
+      const app =
+        url.origin === self.location.origin && windows.find((w) => new URL(w.url).origin === self.location.origin);
+      if (app) return app.focus().then(() => app.navigate(url.href));
+      return self.clients.openWindow(url.href);
     })
   );
 });

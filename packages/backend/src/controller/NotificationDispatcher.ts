@@ -424,7 +424,7 @@ async function deliver(input: DeliverInput): Promise<Delivery> {
           return false;
         })
       : undefined,
-    pushIfOn({ title, message, kind }),
+    pushIfOn({ title, message, kind, url: tapUrl(kind, symbol, payload) }),
   ]);
   const ok = mqtt === true || push === true;
   logger.log({
@@ -445,6 +445,20 @@ async function deliver(input: DeliverInput): Promise<Delivery> {
     push,
   });
   return { ok, mqtt, push };
+}
+
+// Where tapping the phone notification goes: news opens its article, anything
+// about one symbol opens that symbol, and the rest opens the history.
+function tapUrl(kind: NotificationKind, symbol: string, payload: object): string {
+  const articleUrl = kind === 'news' ? (payload as NewsAlertPayload).url : '';
+  if (/^https?:\/\//i.test(articleUrl)) return articleUrl;
+  if (kind === 'ipo_reminder' || kind === 'ipo_announcement') {
+    return symbol ? `/ipo-calendar/${encodeURIComponent(symbol)}` : '/ipo-calendar';
+  }
+  if (kind === 'summary') return '/today';
+  if (kind === 'move' && !symbol) return '/dashboard';
+  if (kind === 'test' || !symbol) return '/notifications';
+  return `/research?searchText=${encodeURIComponent(symbol)}`;
 }
 
 async function hasNoChannelRecord(kind: NotificationKind, symbol: string, title: string): Promise<boolean> {
