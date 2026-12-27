@@ -35,6 +35,13 @@ type Candidate = {
   publishedAt: string;
 };
 
+// The user asked never to get Motley Fool stories: they mostly sell its
+// subscription. Copies republished elsewhere still name it in the source,
+// author, link or text.
+const BLOCKED_NEWS = /motley\s*fool|fool\.com/i;
+
+const isBlockedNews = (...fields: string[]): boolean => BLOCKED_NEWS.test(fields.join(' '));
+
 const articleKey = (url: string, headline: string): string =>
   createHash('sha1')
     .update(url || headline)
@@ -66,14 +73,16 @@ class NewsWatchService {
     const perSymbol = await Promise.all(
       [...watched.keys()].map(async (symbol) => {
         const articles = (await read<NewsArticle[]>('news', symbol.toUpperCase())).value ?? [];
-        return articles.map((a) => ({
-          symbol,
-          headline: a.headline,
-          summary: a.summary,
-          source: a.source || 'Finnhub',
-          url: a.url,
-          publishedAt: a.datetime ? moment.unix(a.datetime).toISOString() : '',
-        }));
+        return articles
+          .filter((a) => !isBlockedNews(a.source, a.url, a.headline, a.summary))
+          .map((a) => ({
+            symbol,
+            headline: a.headline,
+            summary: a.summary,
+            source: a.source || 'Finnhub',
+            url: a.url,
+            publishedAt: a.datetime ? moment.unix(a.datetime).toISOString() : '',
+          }));
       })
     );
     return perSymbol.flat();
@@ -82,14 +91,16 @@ class NewsWatchService {
   private async marketNews(watched: Map<string, string>): Promise<Candidate[]> {
     try {
       const headlines = await getTopBusinessHeadlines(25);
-      return headlines.map((a) => ({
-        symbol: relatedSymbol(a.headline, watched),
-        headline: a.headline,
-        summary: a.summary,
-        source: a.source,
-        url: a.url,
-        publishedAt: a.publishedAt,
-      }));
+      return headlines
+        .filter((a) => !isBlockedNews(a.source, a.author, a.url, a.headline, a.summary))
+        .map((a) => ({
+          symbol: relatedSymbol(a.headline, watched),
+          headline: a.headline,
+          summary: a.summary,
+          source: a.source,
+          url: a.url,
+          publishedAt: a.publishedAt,
+        }));
     } catch (err: any) {
       logger.log({ level: 'error', label: LABEL, message: `Market headlines failed: ${err.message}` });
       return [];

@@ -55,6 +55,9 @@ to **breaking only**, with a lookback window (6 hours), a cap on alerts per run
 (5) and a 15-minute check interval. Stories already seen are remembered so the
 same headline does not arrive twice.
 
+Stories from **The Motley Fool** are never sent, including copies republished
+by Nasdaq and others that still name it in the source, author, link or text.
+
 ## Earnings alerts
 
 Reminds you a configurable number of days before a holding reports (default: 1),
