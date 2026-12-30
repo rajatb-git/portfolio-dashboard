@@ -78,10 +78,12 @@ export default function IPOList({ ipos, isLoading, error, onToggleWatch }: Props
   const navigate = useNavigate();
   const [order, setOrder] = React.useState<'asc' | 'desc'>('desc');
   const [orderBy, setOrderBy] = React.useState<keyof IIPO>('date');
-  // The search lives in the URL so Back from an IPO's page keeps it.
+  // The search is saved to the URL so Back from an IPO's page keeps it. The box
+  // shows its own copy: the URL updates late, which drops letters typed quickly.
   const [searchParams, setSearchParams] = useSearchParams();
-  const search = searchParams.get('q') ?? '';
-  const setSearch = (value: string) =>
+  const [search, setSearch] = React.useState(searchParams.get('q') ?? '');
+  const handleSearch = (value: string) => {
+    setSearch(value);
     setSearchParams(
       (prev) => {
         const params = new URLSearchParams(prev);
@@ -91,6 +93,7 @@ export default function IPOList({ ipos, isLoading, error, onToggleWatch }: Props
       },
       { replace: true }
     );
+  };
   const [page, setPage] = React.useState(0);
 
   const handleSort = (id: keyof IIPO) => {
@@ -143,7 +146,7 @@ export default function IPOList({ ipos, isLoading, error, onToggleWatch }: Props
           fullWidth
           size="small"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => handleSearch(e.target.value)}
           placeholder="Search company or symbol..."
           startAdornment={
             <InputAdornment position="start">
