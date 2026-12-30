@@ -15,6 +15,8 @@ export type TopHeadline = {
   headline: string;
   summary: string;
   source: string;
+  // Aggregators such as Nasdaq republish partners' stories under their own feed; the author says whose it is.
+  author: string;
   url: string;
   imageUrl: string;
   publishedAt: string;
@@ -126,6 +128,7 @@ const fetchFeed = async (feed: Feed): Promise<RankedHeadline[]> => {
         headline: plainText(text(item.title)),
         summary: plainText(text(item.description)),
         source: feed.brand,
+        author: plainText(text(item['dc:creator'] ?? item.author)),
         url: text(item.link),
         imageUrl: imageFrom(item),
         publishedAt: published.isValid() ? published.toISOString() : '',
