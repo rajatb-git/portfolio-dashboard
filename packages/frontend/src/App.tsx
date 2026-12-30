@@ -127,6 +127,10 @@ function AppShell() {
   const narrowPane = useAppPaneNarrow();
   const isMobile = useMediaQuery('(max-width: 899.95px)') || narrowPane;
   const location = useLocation();
+  // A new key rebuilds the page. Research must start over for each symbol, but
+  // other pages keep their search text in the URL, and rebuilding one while the
+  // user types closes the phone keyboard.
+  const pageKey = location.pathname === '/research' ? location.pathname + location.search : location.pathname;
   useDocumentTitle();
 
   const handleToggle = () => {
@@ -176,7 +180,7 @@ function AppShell() {
           outline: 'none',
         }}
       >
-        <ErrorBoundary key={location.pathname + location.search}>
+        <ErrorBoundary key={pageKey}>
           <React.Suspense fallback={<RouteFallback />}>
             <PageTransition>
               <Routes>
